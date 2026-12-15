@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
 from typing import List
 
 from app.database import get_db
@@ -31,3 +31,19 @@ def get_procedures_by_category(category_name: str, db: Session = Depends(get_db)
             status_code=404, detail="No procedures found in this category"
         )
     return procedures
+
+
+@router.get("/{procedure_id}", response_model=schemas.ProcedureDetailResponse)
+def get_procedure_detail(procedure_id: int, db: Session = Depends(get_db)):
+    procedure = (
+        db.query(models.Procedure)
+        .options(
+            joinedload(models.Procedure.department),
+            selectinload(models.Procedure.steps).joinedload(models.ProcedureStep.staff),
+        )
+        .filter(models.Procedure.id == procedure_id)
+        .first()
+    )
+    if not procedure:
+        raise HTTPException(status_code=404, detail="Procedure not found")
+    return procedure
