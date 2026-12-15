@@ -1,51 +1,128 @@
-import { CheckCircle2, FileText, Info } from 'lucide-react';
+'use client';
+
+import { useState } from 'react';
+import {
+    Building2,
+    FileText,
+    Info,
+    CheckSquare,
+    Square,
+    CheckCircle2,
+} from 'lucide-react';
+import ProcedureTimeline from './ProcedureTimeline';
 
 export default function ProcedureCard({ procedure }) {
+    const [checkedDocs, setCheckedDocs] = useState({});
+
     if (!procedure) return null;
 
     const documents = procedure.prerequisites?.documents || [];
+    const checkedCount = documents.filter((_, index) => checkedDocs[index]).length;
+    const allDocsReady = documents.length > 0 && checkedCount === documents.length;
+
+    const toggleDocument = (index) => {
+        setCheckedDocs((prev) => ({
+            ...prev,
+            [index]: !prev[index],
+        }));
+    };
 
     return (
-        <div className="w-full max-w-2xl mx-auto mt-8 bg-white border border-gray-200 rounded-xl shadow-md overflow-hidden text-right">
+        <article className="w-full max-w-4xl mx-auto bg-white border border-gray-200 rounded-2xl shadow-md overflow-hidden">
+            <div className="bg-gradient-to-l from-blue-600 to-blue-700 p-6 sm:p-8 text-white">
+                <div className="flex flex-wrap items-center gap-2 mb-3">
+                    <span className="inline-flex items-center gap-1.5 bg-white/15 backdrop-blur-sm px-3 py-1 rounded-full text-xs sm:text-sm font-medium">
+                        <Info className="w-4 h-4" />
+                        {procedure.category}
+                    </span>
 
-            <div className="bg-blue-600 p-6 text-white">
-                <div className="flex items-center gap-2 mb-2 opacity-90">
-                    <Info className="w-5 h-5" />
-                    <span className="text-sm font-medium">{procedure.category}</span>
-                </div>
-                <h2 className="text-2xl font-bold">{procedure.title}</h2>
-            </div>
-
-            <div className="p-6">
-                <div className="mb-4 flex items-center gap-2 text-gray-700">
-                    <FileText className="w-5 h-5 text-blue-500" />
-                    <h3 className="text-lg font-semibold border-b pb-2 border-gray-100 flex-grow">
-                        مدارک و پیش‌نیازهای لازم:
-                    </h3>
+                    {procedure.department?.name && (
+                        <span className="inline-flex items-center gap-1.5 bg-blue-900/35 px-3 py-1 rounded-full text-xs sm:text-sm font-medium">
+                            <Building2 className="w-4 h-4" />
+                            واحد مسئول: {procedure.department.name}
+                        </span>
+                    )}
                 </div>
 
-                {documents.length > 0 ? (
-                    <ul className="space-y-3">
-                        {documents.map((doc, index) => (
-                            <li key={index} className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg border border-gray-100">
-                                <CheckCircle2 className="w-6 h-6 text-green-500 flex-shrink-0 mt-0.5" />
-                                <span className="text-gray-800 font-medium">{doc}</span>
-                            </li>
-                        ))}
-                    </ul>
-                ) : (
-                    <p className="text-gray-500 italic bg-gray-50 p-4 rounded-lg text-center">
-                        هیچ مدرک خاصی برای این رویه ثبت نشده است.
+                <h1 className="text-2xl sm:text-3xl font-extrabold leading-snug">
+                    {procedure.title}
+                </h1>
+
+                {procedure.department?.description && (
+                    <p className="mt-2 text-sm text-blue-100 leading-relaxed">
+                        {procedure.department.description}
                     </p>
                 )}
-
-                <div className="mt-8 bg-amber-50 border border-amber-200 p-4 rounded-lg">
-                    <p className="text-amber-800 text-sm font-medium text-center">
-                        فاز بعدی: در این قسمت نام کارمند مسئول و ساعت مراجعه نمایش داده خواهد شد.
-                    </p>
-                </div>
             </div>
 
-        </div>
+            <div className="p-6 sm:p-8">
+                <section>
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
+                        <div className="flex items-center gap-2 text-gray-800">
+                            <FileText className="w-5 h-5 text-blue-600" />
+                            <h2 className="text-lg font-bold">
+                                چه چیزی با خود ببرم؟ (مدارک و پیش‌نیازها)
+                            </h2>
+                        </div>
+
+                        {documents.length > 0 && (
+                            <span
+                                className={`text-xs font-semibold px-3 py-1 rounded-full inline-flex items-center gap-1 ${allDocsReady
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : 'bg-gray-100 text-gray-600'
+                                    }`}
+                            >
+                                {allDocsReady && <CheckCircle2 className="w-3.5 h-3.5" />}
+                                {checkedCount} از {documents.length} مدرک آماده شده
+                            </span>
+                        )}
+                    </div>
+
+                    {documents.length > 0 ? (
+                        <>
+                            <p className="text-xs text-gray-500 mb-3">
+                                برای اطمینان از کامل بودن مدارک قبل از مراجعه، می‌توانید روی هر مورد کلیک کرده و آن را تیک بزنید:
+                            </p>
+                            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                {documents.map((doc, index) => {
+                                    const isChecked = Boolean(checkedDocs[index]);
+                                    return (
+                                        <li key={index}>
+                                            <button
+                                                type="button"
+                                                onClick={() => toggleDocument(index)}
+                                                className={`w-full text-right flex items-start gap-3 p-3.5 rounded-xl border transition-all cursor-pointer ${isChecked
+                                                    ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                                                    : 'bg-gray-50 border-gray-200 text-gray-800 hover:bg-blue-50/50 hover:border-blue-200'
+                                                    }`}
+                                            >
+                                                {isChecked ? (
+                                                    <CheckSquare className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                                                ) : (
+                                                    <Square className="w-5 h-5 text-gray-400 shrink-0 mt-0.5" />
+                                                )}
+                                                <span
+                                                    className={`text-sm font-medium leading-relaxed ${isChecked ? 'line-through opacity-75' : ''
+                                                        }`}
+                                                >
+                                                    {doc}
+                                                </span>
+                                            </button>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        </>
+                    ) : (
+                        <p className="text-gray-500 text-sm bg-gray-50 p-4 rounded-xl text-center border border-gray-100">
+                            هیچ مدرک خاصی برای این رویه ثبت نشده است.
+                        </p>
+                    )}
+                </section>
+
+
+                <ProcedureTimeline steps={procedure.steps || []} />
+            </div>
+        </article>
     );
 }

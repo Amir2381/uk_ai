@@ -1,8 +1,6 @@
 import axios from 'axios';
 
-
-const API_BASE_URL = 'http://localhost:8000';
-
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
 const apiClient = axios.create({
     baseURL: API_BASE_URL,
@@ -15,7 +13,7 @@ export const apiService = {
     searchProcedures: async (query) => {
         try {
             const response = await apiClient.get('/procedures/search', {
-                params: { q: query }
+                params: { q: query },
             });
             return response.data;
         } catch (error) {
@@ -24,14 +22,24 @@ export const apiService = {
         }
     },
 
-
     getProceduresByCategory: async (categoryName) => {
         try {
-            const response = await apiClient.get(`/procedures/category/${categoryName}`);
+            const encodedCategory = encodeURIComponent(categoryName);
+            const response = await apiClient.get(`/procedures/category/${encodedCategory}`);
             return response.data;
         } catch (error) {
             console.error(`Error fetching procedures for category ${categoryName}:`, error);
             throw error;
         }
-    }
+    },
+
+    getProcedureById: async (id) => {
+        try {
+            const response = await apiClient.get(`/procedures/${id}`);
+            return response.data;
+        } catch (error) {
+            console.error(`Error fetching procedure details for id ${id}:`, error);
+            throw error;
+        }
+    },
 };
