@@ -1,5 +1,15 @@
-from sqlalchemy import Column, Integer, String, ForeignKey, JSON
+from sqlalchemy import (
+    Boolean,
+    Column,
+    DateTime,
+    ForeignKey,
+    Integer,
+    JSON,
+    String,
+    text,
+)
 from sqlalchemy.orm import relationship
+from sqlalchemy.sql import func
 from app.database import Base
 
 
@@ -29,6 +39,7 @@ class Staff(Base):
 
     department = relationship("Department", back_populates="staff")
     procedure_steps = relationship("ProcedureStep", back_populates="staff")
+    reports = relationship("IssueReport", back_populates="staff")
 
 
 class Procedure(Base):
@@ -39,6 +50,13 @@ class Procedure(Base):
     category = Column(String, index=True)
     prerequisites = Column(JSON)
     department_id = Column(Integer, ForeignKey("departments.id"))
+    season_tag = Column(String, nullable=True, index=True)
+    is_pinned = Column(
+        Boolean,
+        default=False,
+        server_default=text("false"),
+        nullable=False,
+    )
 
     department = relationship("Department", back_populates="procedures")
     steps = relationship(
@@ -46,6 +64,7 @@ class Procedure(Base):
         back_populates="procedure",
         order_by="ProcedureStep.step_order",
     )
+    reports = relationship("IssueReport", back_populates="procedure")
 
 
 class ProcedureStep(Base):
@@ -60,3 +79,30 @@ class ProcedureStep(Base):
 
     procedure = relationship("Procedure", back_populates="steps")
     staff = relationship("Staff", back_populates="procedure_steps")
+
+
+class IssueReport(Base):
+    __tablename__ = "issue_reports"
+
+    id = Column(Integer, primary_key=True, index=True)
+    procedure_id = Column(Integer, ForeignKey("procedures.id"), nullable=True)
+    staff_id = Column(Integer, ForeignKey("staff.id"), nullable=True)
+    report_type = Column(String, nullable=False)
+    description = Column(String, nullable=True)
+    status = Column(String, default="open", server_default="open", nullable=False)
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    procedure = relationship("Procedure", back_populates="reports")
+    staff = relationship("Staff", back_populates="reports")
+
+    @property
+    def procedure_title(self):
+        return self.procedure.title if self.procedure else None
+
+    @property
+    def staff_name(self):
+        return self.staff.name if self.staff else None

@@ -1,11 +1,22 @@
+from datetime import datetime
+from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import case, func, or_
 from sqlalchemy.orm import Session, joinedload, selectinload
-from typing import List
 
 from app.database import get_db
 from app import models, schemas
 
 router = APIRouter(prefix="/procedures", tags=["Procedures"])
+
+
+def get_current_season() -> str:
+    current_month = datetime.now().month
+    if current_month in (2, 9, 10):
+        return "start_of_semester"
+    if current_month in (1, 6, 7):
+        return "end_of_semester"
+    return "all_year"
 
 
 @router.get("/search", response_model=List[schemas.ProcedureResponse])
@@ -17,6 +28,58 @@ def search_procedures(q: str, db: Session = Depends(get_db)):
         .all()
     )
     return results
+
+
+@router.get("/categories", response_model=List[schemas.CategorySummaryResponse])
+def get_categories_summary(db: Session = Depends(get_db)):
+    rows = (
+        db.query(
+            models.Procedure.category.label("name"),
+            func.count(models.Procedure.id).label("procedure_count"),
+        )
+        .filter(models.Procedure.category.isnot(None))
+        .group_by(models.Procedure.category)
+        .order_by(
+            func.count(models.Procedure.id).desc(),
+            models.Procedure.category.asc(),
+        )
+        .all()
+    )
+    return [
+        schemas.CategorySummaryResponse(
+            name=row.name,
+            procedure_count=row.procedure_count,
+        )
+        for row in rows
+    ]
+
+
+@router.get("/trending", response_model=List[schemas.ProcedureResponse])
+def get_trending_procedures(
+    season: Optional[str] = None,
+    db: Session = Depends(get_db),
+):
+    active_season = season if season else get_current_season()
+    season_match_priority = case(
+        (models.Procedure.season_tag == active_season, 0),
+        else_=1,
+    )
+    procedures = (
+        db.query(models.Procedure)
+        .filter(
+            or_(
+                models.Procedure.season_tag == active_season,
+                models.Procedure.is_pinned.is_(True),
+            )
+        )
+        .order_by(
+            season_match_priority,
+            models.Procedure.is_pinned.desc(),
+            models.Procedure.id.asc(),
+        )
+        .all()
+    )
+    return procedures
 
 
 @router.get("/category/{category_name}", response_model=List[schemas.ProcedureResponse])

@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.routes import departments, procedures
+from app.routes import departments, procedures, reports
 
 app = FastAPI(title="University Portal API")
 
@@ -19,6 +19,7 @@ app.add_middleware(
 
 app.include_router(departments.router)
 app.include_router(procedures.router)
+app.include_router(reports.router)
 
 
 @app.get("/")

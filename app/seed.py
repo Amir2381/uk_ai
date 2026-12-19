@@ -1,5 +1,6 @@
+from typing import Optional
 from app.database import SessionLocal
-from app.models import Department, Staff, Procedure, ProcedureStep
+from app.models import Department, IssueReport, Procedure, ProcedureStep, Staff
 
 
 def get_or_create_department(db, name: str, description: str) -> Department:
@@ -60,12 +61,16 @@ def get_or_create_procedure(
     category: str,
     department_id: int,
     prerequisites: dict,
+    season_tag: Optional[str] = None,
+    is_pinned: bool = False,
 ) -> Procedure:
     proc = db.query(Procedure).filter(Procedure.title == title).first()
     if proc:
         proc.category = category
         proc.department_id = department_id
         proc.prerequisites = prerequisites
+        proc.season_tag = season_tag
+        proc.is_pinned = is_pinned
         return proc
 
     proc = Procedure(
@@ -73,6 +78,8 @@ def get_or_create_procedure(
         category=category,
         department_id=department_id,
         prerequisites=prerequisites,
+        season_tag=season_tag,
+        is_pinned=is_pinned,
     )
     db.add(proc)
     db.flush()
@@ -112,13 +119,46 @@ def get_or_create_step(
     return step
 
 
+def get_or_create_report(
+    db,
+    report_type: str,
+    description: str,
+    procedure_id: Optional[int] = None,
+    staff_id: Optional[int] = None,
+    status: str = "open",
+) -> IssueReport:
+    report = (
+        db.query(IssueReport)
+        .filter(
+            IssueReport.procedure_id == procedure_id,
+            IssueReport.staff_id == staff_id,
+            IssueReport.report_type == report_type,
+            IssueReport.description == description,
+        )
+        .first()
+    )
+    if report:
+        return report
+
+    report = IssueReport(
+        procedure_id=procedure_id,
+        staff_id=staff_id,
+        report_type=report_type,
+        description=description,
+        status=status,
+    )
+    db.add(report)
+    db.flush()
+    return report
+
+
 def seed_data():
     db = SessionLocal()
     try:
         dept_edu = get_or_create_department(
             db,
             name="آموزش دانشکده",
-            description="رسیدگی به امور ثبت‌نام، انتخاب واحد و سوابق تحصیلی",
+            description="رسیدگی به امور ثبت‌نام، انتخاب واحد، نمرات و سوابق تحصیلی",
         )
         dept_dorm = get_or_create_department(
             db,
@@ -129,6 +169,11 @@ def seed_data():
             db,
             name="امور مالی",
             description="رسیدگی به شهریه، وام دانشجویی و تسویه‌حساب مالی",
+        )
+        dept_dining = get_or_create_department(
+            db,
+            name="امور تغذیه و سلف‌سرویس",
+            description="مدیریت کارت تغذیه، رزرو غذا و خدمات سلف دانشجویی",
         )
 
         staff_edu = get_or_create_staff(
@@ -164,6 +209,17 @@ def seed_data():
             working_hours="شنبه تا سه‌شنبه 8:30-13",
             map_coordinates={"lat": 35.7019, "lng": 51.3949},
         )
+        staff_dining = get_or_create_staff(
+            db,
+            name="خانم احمدی",
+            role="کارشناس امور تغذیه و کارت سلف",
+            department_id=dept_dining.id,
+            building="ساختمان سلف مرکزی",
+            floor="طبقه همکف",
+            room_number="5",
+            working_hours="شنبه تا چهارشنبه 8:30-14",
+            map_coordinates={"lat": 35.7028, "lng": 51.3969},
+        )
 
         proc_dorm = get_or_create_procedure(
             db,
@@ -173,6 +229,8 @@ def seed_data():
             prerequisites={
                 "documents": ["کپی کارت ملی", "فرم درخواست پر شده", "فیش واریزی"]
             },
+            season_tag="start_of_semester",
+            is_pinned=False,
         )
         get_or_create_step(
             db,
@@ -181,6 +239,62 @@ def seed_data():
             title="تحویل مدارک و ثبت درخواست اسکان",
             description="مدارک لازم را به کارشناس امور خوابگاه‌ها تحویل دهید تا وضعیت تخصیص اتاق شما بررسی و ثبت شود.",
             staff_id=staff_dorm.id,
+        )
+
+        proc_card = get_or_create_procedure(
+            db,
+            title="صدور المثنی کارت دانشجویی",
+            category="کارت دانشجویی",
+            department_id=dept_edu.id,
+            prerequisites={
+                "documents": [
+                    "اصل و کپی کارت ملی",
+                    "یک قطعه عکس ۳×۴ جدید",
+                    "رسید پرداخت هزینه صدور المثنی",
+                    "فرم تعهدنامه مفقودی کارت",
+                ]
+            },
+            season_tag="all_year",
+            is_pinned=True,
+        )
+        get_or_create_step(
+            db,
+            procedure_id=proc_card.id,
+            step_order=1,
+            title="پرداخت هزینه و دریافت تأییدیه مالی",
+            description="هزینه صدور کارت المثنی را از طریق سامانه یا واحد امور مالی پرداخت کرده و رسید آن را مهر کنید.",
+            staff_id=staff_finance.id,
+        )
+        get_or_create_step(
+            db,
+            procedure_id=proc_card.id,
+            step_order=2,
+            title="ثبت درخواست و تحویل مدارک به آموزش",
+            description="رسید مالی به همراه مدارک هویتی و عکس را به آموزش دانشکده تحویل دهید تا کارت جدید صادر شود.",
+            staff_id=staff_edu.id,
+        )
+
+        proc_dining = get_or_create_procedure(
+            db,
+            title="تمدید کارت تغذیه و سلف",
+            category="سلف‌سرویس",
+            department_id=dept_dining.id,
+            prerequisites={
+                "documents": [
+                    "کارت دانشجویی",
+                    "برگه تأییدیه انتخاب واحد ترم جاری",
+                ]
+            },
+            season_tag="start_of_semester",
+            is_pinned=False,
+        )
+        get_or_create_step(
+            db,
+            procedure_id=proc_dining.id,
+            step_order=1,
+            title="فعال‌سازی و تمدید اعتبار کارت تغذیه",
+            description="با همراه داشتن کارت دانشجویی و برگه انتخاب واحد برای تمدید دسترسی رزرو غذا در ترم جدید مراجعه کنید.",
+            staff_id=staff_dining.id,
         )
 
         proc_clearance = get_or_create_procedure(
@@ -196,6 +310,8 @@ def seed_data():
                     "رسید تحویل کلید خوابگاه (برای دانشجویان خوابگاهی)",
                 ]
             },
+            season_tag="end_of_semester",
+            is_pinned=False,
         )
         get_or_create_step(
             db,
@@ -220,6 +336,45 @@ def seed_data():
             title="تحویل نهایی پرونده و صدور گواهی موقت",
             description="فرم مهرشده را به همراه کارت دانشجویی به آموزش دانشکده تحویل دهید تا پرونده فارغ‌التحصیلی بسته شود.",
             staff_id=staff_edu.id,
+        )
+
+        proc_grade = get_or_create_procedure(
+            db,
+            title="درخواست بررسی مجدد نمره / اعتراض",
+            category="امتحانات و نمرات",
+            department_id=dept_edu.id,
+            prerequisites={
+                "documents": [
+                    "فرم تکمیل‌شده درخواست بازبینی برگه امتحانی",
+                    "پرینت کارنامه موقت ترم جاری",
+                    "کارت دانشجویی",
+                ]
+            },
+            season_tag="end_of_semester",
+            is_pinned=False,
+        )
+        get_or_create_step(
+            db,
+            procedure_id=proc_grade.id,
+            step_order=1,
+            title="ثبت درخواست بازبینی در آموزش دانشکده",
+            description="حداکثر تا ۴۸ ساعت پس از اعلام نمره موقت، فرم درخواست را برای ارجاع به استاد درس به آموزش تحویل دهید.",
+            staff_id=staff_edu.id,
+        )
+
+        get_or_create_report(
+            db,
+            staff_id=staff_dorm.id,
+            report_type="hours_changed",
+            description="این هفته ساعت پاسخ‌گویی خانم کریمی به دلیل ثبت‌نام خوابگاه از ۹ تا ۱۲:۳۰ تغییر کرده است.",
+            status="open",
+        )
+        get_or_create_report(
+            db,
+            procedure_id=proc_card.id,
+            report_type="docs_changed",
+            description="علاوه بر مدارک لیست‌شده، پرینت برگه انتخاب واحد ترم جاری هم درخواست می‌شود.",
+            status="verified",
         )
 
         db.commit()

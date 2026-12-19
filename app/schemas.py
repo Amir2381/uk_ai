@@ -1,5 +1,14 @@
-from pydantic import BaseModel, ConfigDict
-from typing import Optional, List, Dict, Any
+from datetime import datetime
+from typing import Any, Dict, List, Literal, Optional
+from pydantic import BaseModel, ConfigDict, model_validator
+
+ReportType = Literal[
+    "staff_absent",
+    "location_changed",
+    "hours_changed",
+    "docs_changed",
+    "other",
+]
 
 
 class DepartmentBase(BaseModel):
@@ -47,6 +56,8 @@ class ProcedureBase(BaseModel):
     category: str
     prerequisites: Dict[str, Any]
     department_id: int
+    season_tag: Optional[str] = None
+    is_pinned: bool = False
 
 
 class ProcedureResponse(ProcedureBase):
@@ -57,4 +68,37 @@ class ProcedureResponse(ProcedureBase):
 class ProcedureDetailResponse(ProcedureResponse):
     department: Optional[DepartmentResponse] = None
     steps: List[ProcedureStepResponse] = []
+    model_config = ConfigDict(from_attributes=True)
+
+
+class CategorySummaryResponse(BaseModel):
+    name: str
+    procedure_count: int
+
+
+class IssueReportCreate(BaseModel):
+    procedure_id: Optional[int] = None
+    staff_id: Optional[int] = None
+    report_type: ReportType
+    description: Optional[str] = None
+
+    @model_validator(mode="after")
+    def check_at_least_one_target(self):
+        if self.procedure_id is None and self.staff_id is None:
+            raise ValueError(
+                "At least one of procedure_id or staff_id must be provided"
+            )
+        return self
+
+
+class IssueReportResponse(BaseModel):
+    id: int
+    procedure_id: Optional[int] = None
+    staff_id: Optional[int] = None
+    report_type: str
+    description: Optional[str] = None
+    status: str
+    created_at: datetime
+    procedure_title: Optional[str] = None
+    staff_name: Optional[str] = None
     model_config = ConfigDict(from_attributes=True)
