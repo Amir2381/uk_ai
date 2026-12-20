@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
@@ -11,34 +11,46 @@ import {
 } from 'lucide-react';
 import { apiService } from '@/services/api';
 import ProcedureCard from '@/components/ProcedureCard';
+import ReportIssueModal from '@/components/ReportIssueModal';
+import Toast from '@/components/Toast';
 
-export default function ProcedureDetailPage() {
-    const params = useParams();
-    const procedureId = Array.isArray(params?.id) ? params.id[0] : params?.id;
-
+function ProcedureDetailContent({ procedureId }) {
     const [procedure, setProcedure] = useState(null);
+    const [reports, setReports] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [notFound, setNotFound] = useState(false);
     const [error, setError] = useState(null);
     const [retryCount, setRetryCount] = useState(0);
+
+    const [isReportModalOpen, setIsReportModalOpen] = useState(false);
+    const [selectedStaffId, setSelectedStaffId] = useState(null);
+    const [toast, setToast] = useState(null);
 
     useEffect(() => {
         if (!procedureId) return;
 
         let isCancelled = false;
 
-        const loadProcedure = async () => {
-            try {
-                const data = await apiService.getProcedureById(procedureId);
-                if (!isCancelled) {
-                    setProcedure(data);
-                    setNotFound(false);
-                    setError(null);
-                }
-            } catch (err) {
-                if (isCancelled) return;
+        const loadProcedureData = async () => {
+            const [procedureResult, reportsResult] = await Promise.allSettled([
+                apiService.getProcedureById(procedureId),
+                apiService.getProcedureReports(procedureId),
+            ]);
 
-                const status = err?.response?.status;
+            if (isCancelled) return;
+
+            if (procedureResult.status === 'fulfilled') {
+                setProcedure(procedureResult.value);
+                setNotFound(false);
+                setError(null);
+
+                if (reportsResult.status === 'fulfilled') {
+                    setReports(reportsResult.value);
+                } else {
+                    setReports([]);
+                }
+            } else {
+                const status = procedureResult.reason?.response?.status;
                 if (status === 404 || status === 422) {
                     setNotFound(true);
                     setError(null);
@@ -47,14 +59,12 @@ export default function ProcedureDetailPage() {
                         'خطا در برقراری ارتباط با سرور. لطفاً از روشن بودن سرور مطمئن شوید و دوباره تلاش کنید.'
                     );
                 }
-            } finally {
-                if (!isCancelled) {
-                    setIsLoading(false);
-                }
             }
+
+            setIsLoading(false);
         };
 
-        loadProcedure();
+        loadProcedureData();
 
         return () => {
             isCancelled = true;
@@ -67,6 +77,28 @@ export default function ProcedureDetailPage() {
         setNotFound(false);
         setRetryCount((prev) => prev + 1);
     };
+
+    const handleOpenReportModal = (staffId = null) => {
+        setSelectedStaffId(staffId);
+        setIsReportModalOpen(true);
+    };
+
+    const handleCloseReportModal = () => {
+        setIsReportModalOpen(false);
+        setSelectedStaffId(null);
+    };
+
+    const handleReportCreated = (newReport) => {
+        setReports((prev) => [newReport, ...prev]);
+    };
+
+    const handleNotify = useCallback(({ message, type }) => {
+        setToast({ id: Date.now(), message, type });
+    }, []);
+
+    const handleCloseToast = useCallback(() => {
+        setToast(null);
+    }, []);
 
     return (
         <main className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6">
@@ -148,9 +180,40 @@ export default function ProcedureDetailPage() {
                 )}
 
                 {!isLoading && !notFound && !error && procedure && (
-                    <ProcedureCard procedure={procedure} />
+                    <ProcedureCard
+                        key={procedure.id}
+                        procedure={procedure}
+                        reports={reports}
+                        onOpenReportModal={handleOpenReportModal}
+                    />
                 )}
             </div>
+
+            {isReportModalOpen && procedure && (
+                <ReportIssueModal
+                    procedure={procedure}
+                    initialStaffId={selectedStaffId}
+                    onClose={handleCloseReportModal}
+                    onReportCreated={handleReportCreated}
+                    onNotify={handleNotify}
+                />
+            )}
+
+            {toast && (
+                <Toast
+                    key={toast.id}
+                    message={toast.message}
+                    type={toast.type}
+                    onClose={handleCloseToast}
+                />
+            )}
         </main>
     );
+}
+
+export default function ProcedureDetailPage() {
+    const params = useParams();
+    const procedureId = Array.isArray(params?.id) ? params.id[0] : params?.id;
+
+    return <ProcedureDetailContent key={procedureId} procedureId={procedureId} />;
 }

@@ -8,10 +8,16 @@ import {
     CheckSquare,
     Square,
     CheckCircle2,
+    Flag,
 } from 'lucide-react';
+import ProcedureAlerts from './ProcedureAlerts';
 import ProcedureTimeline from './ProcedureTimeline';
 
-export default function ProcedureCard({ procedure }) {
+export default function ProcedureCard({
+    procedure,
+    reports = [],
+    onOpenReportModal,
+}) {
     const [checkedDocs, setCheckedDocs] = useState({});
 
     if (!procedure) return null;
@@ -30,17 +36,30 @@ export default function ProcedureCard({ procedure }) {
     return (
         <article className="w-full max-w-4xl mx-auto bg-white border border-gray-200 rounded-2xl shadow-md overflow-hidden">
             <div className="bg-gradient-to-l from-blue-600 to-blue-700 p-6 sm:p-8 text-white">
-                <div className="flex flex-wrap items-center gap-2 mb-3">
-                    <span className="inline-flex items-center gap-1.5 bg-white/15 backdrop-blur-sm px-3 py-1 rounded-full text-xs sm:text-sm font-medium">
-                        <Info className="w-4 h-4" />
-                        {procedure.category}
-                    </span>
-
-                    {procedure.department?.name && (
-                        <span className="inline-flex items-center gap-1.5 bg-blue-900/35 px-3 py-1 rounded-full text-xs sm:text-sm font-medium">
-                            <Building2 className="w-4 h-4" />
-                            واحد مسئول: {procedure.department.name}
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 bg-white/15 backdrop-blur-sm px-3 py-1 rounded-full text-xs sm:text-sm font-medium">
+                            <Info className="w-4 h-4" />
+                            {procedure.category}
                         </span>
+
+                        {procedure.department?.name && (
+                            <span className="inline-flex items-center gap-1.5 bg-blue-900/35 px-3 py-1 rounded-full text-xs sm:text-sm font-medium">
+                                <Building2 className="w-4 h-4" />
+                                واحد مسئول: {procedure.department.name}
+                            </span>
+                        )}
+                    </div>
+
+                    {onOpenReportModal && (
+                        <button
+                            type="button"
+                            onClick={() => onOpenReportModal(null)}
+                            className="inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl transition-colors cursor-pointer"
+                        >
+                            <Flag className="w-4 h-4" />
+                            <span>گزارش تغییر یا مشکل در اطلاعات</span>
+                        </button>
                     )}
                 </div>
 
@@ -68,8 +87,8 @@ export default function ProcedureCard({ procedure }) {
                         {documents.length > 0 && (
                             <span
                                 className={`text-xs font-semibold px-3 py-1 rounded-full inline-flex items-center gap-1 ${allDocsReady
-                                    ? 'bg-emerald-100 text-emerald-800'
-                                    : 'bg-gray-100 text-gray-600'
+                                        ? 'bg-emerald-100 text-emerald-800'
+                                        : 'bg-gray-100 text-gray-600'
                                     }`}
                             >
                                 {allDocsReady && <CheckCircle2 className="w-3.5 h-3.5" />}
@@ -92,8 +111,8 @@ export default function ProcedureCard({ procedure }) {
                                                 type="button"
                                                 onClick={() => toggleDocument(index)}
                                                 className={`w-full text-right flex items-start gap-3 p-3.5 rounded-xl border transition-all cursor-pointer ${isChecked
-                                                    ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                                                    : 'bg-gray-50 border-gray-200 text-gray-800 hover:bg-blue-50/50 hover:border-blue-200'
+                                                        ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                                                        : 'bg-gray-50 border-gray-200 text-gray-800 hover:bg-blue-50/50 hover:border-blue-200'
                                                     }`}
                                             >
                                                 {isChecked ? (
@@ -120,8 +139,16 @@ export default function ProcedureCard({ procedure }) {
                     )}
                 </section>
 
+                <ProcedureAlerts reports={reports} />
 
-                <ProcedureTimeline steps={procedure.steps || []} />
+                <ProcedureTimeline
+                    steps={procedure.steps || []}
+                    onReportStaff={
+                        onOpenReportModal
+                            ? (staffId) => onOpenReportModal(staffId)
+                            : undefined
+                    }
+                />
             </div>
         </article>
     );
