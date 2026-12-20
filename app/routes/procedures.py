@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import List, Optional
+from typing import List, Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import case, func, or_
 from sqlalchemy.orm import Session, joinedload, selectinload
@@ -56,7 +56,9 @@ def get_categories_summary(db: Session = Depends(get_db)):
 
 @router.get("/trending", response_model=List[schemas.ProcedureResponse])
 def get_trending_procedures(
-    season: Optional[str] = None,
+    season: Optional[
+        Literal["start_of_semester", "end_of_semester", "all_year"]
+    ] = None,
     db: Session = Depends(get_db),
 ):
     active_season = season if season else get_current_season()

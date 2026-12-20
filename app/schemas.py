@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Any, Dict, List, Literal, Optional
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 
 ReportType = Literal[
     "staff_absent",
@@ -81,6 +81,14 @@ class IssueReportCreate(BaseModel):
     staff_id: Optional[int] = None
     report_type: ReportType
     description: Optional[str] = None
+
+    @field_validator("description")
+    @classmethod
+    def normalize_description(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        stripped = value.strip()
+        return stripped if stripped else None
 
     @model_validator(mode="after")
     def check_at_least_one_target(self):

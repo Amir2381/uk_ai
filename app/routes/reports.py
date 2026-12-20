@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import List, Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, status as http_status
 from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload, selectinload
@@ -117,7 +117,7 @@ def get_reports_for_procedure(
 
 @router.get("/", response_model=List[schemas.IssueReportResponse])
 def get_all_reports(
-    status: Optional[str] = None,
+    status: Optional[Literal["open", "verified", "resolved"]] = None,
     db: Session = Depends(get_db),
 ):
     query = db.query(models.IssueReport).options(
