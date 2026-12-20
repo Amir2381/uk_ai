@@ -1,4 +1,11 @@
-import { User, MapPin, Clock, Map, ListOrdered, Flag } from 'lucide-react';
+import {
+    User,
+    MapPin,
+    Clock,
+    Map as MapIcon,
+    ListOrdered,
+    Flag,
+} from 'lucide-react';
 
 export default function ProcedureTimeline({ steps = [], onReportStaff }) {
     if (!steps || steps.length === 0) {
@@ -102,6 +109,7 @@ export default function ProcedureTimeline({ steps = [], onReportStaff }) {
                                                         title="نمایش موقعیت روی نقشه دانشگاه در فاز بعدی فعال می‌شود"
                                                         className="mt-2.5 inline-flex items-center justify-center gap-1.5 text-xs font-medium text-gray-500 bg-white border border-dashed border-gray-300 px-2.5 py-1.5 rounded-md cursor-not-allowed w-fit"
                                                     >
+                                                        <MapIcon className="w-3.5 h-3.5 shrink-0" />
                                                         <span>موقعیت روی نقشه (به‌زودی)</span>
                                                     </button>
                                                 )}
