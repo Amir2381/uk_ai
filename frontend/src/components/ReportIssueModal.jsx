@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { X, Flag, Loader2, AlertCircle } from 'lucide-react';
 import { apiService } from '@/services/api';
+import CustomSelect from './CustomSelect';
 
 const REPORT_TYPE_OPTIONS = [
     { value: 'staff_absent', label: 'غیبت / مرخصی کارمند' },
@@ -32,6 +33,26 @@ export default function ReportIssueModal({
 
         return staffMembers;
     }, [procedure]);
+
+    const targetOptions = useMemo(() => {
+        const items = [
+            {
+                value: 'procedure',
+                label: 'کل این رویه',
+                sublabel: procedure?.title || '',
+            },
+        ];
+
+        for (const staff of uniqueStaffList) {
+            items.push({
+                value: `staff:${staff.id}`,
+                label: `کارمند: ${staff.name}`,
+                sublabel: staff.role || '',
+            });
+        }
+
+        return items;
+    }, [procedure, uniqueStaffList]);
 
     const [target, setTarget] = useState(
         initialStaffId ? `staff:${initialStaffId}` : 'procedure'
@@ -107,10 +128,10 @@ export default function ReportIssueModal({
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="report-modal-title"
-                className="w-full max-w-lg bg-white rounded-2xl shadow-xl border border-gray-200 overflow-hidden"
+                className="w-full max-w-lg bg-white rounded-2xl shadow-xl border border-gray-200"
                 onClick={(event) => event.stopPropagation()}
             >
-                <div className="flex items-center justify-between gap-3 px-6 py-4 bg-gray-50 border-b border-gray-200">
+                <div className="flex items-center justify-between gap-3 px-6 py-4 bg-gray-50 border-b border-gray-200 rounded-t-2xl">
                     <div className="flex items-center gap-2 text-gray-900">
                         <Flag className="w-5 h-5 text-amber-600" />
                         <h2 id="report-modal-title" className="text-base sm:text-lg font-bold">
@@ -132,53 +153,41 @@ export default function ReportIssueModal({
                 <form onSubmit={handleSubmit} className="p-6 space-y-5">
                     <div>
                         <label
+                            id="report-target-label"
                             htmlFor="report-target"
                             className="block text-sm font-bold text-gray-800 mb-2"
                         >
                             این گزارش مربوط به چیست؟
                         </label>
-                        <select
+                        <CustomSelect
                             id="report-target"
+                            labelId="report-target-label"
+                            options={targetOptions}
                             value={target}
-                            onChange={(event) => setTarget(event.target.value)}
+                            onChange={setTarget}
                             disabled={isSubmitting}
-                            className="w-full p-3 text-sm text-gray-900 bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                        >
-                            <option value="procedure">
-                                کل این رویه ({procedure.title})
-                            </option>
-                            {uniqueStaffList.map((staff) => (
-                                <option key={staff.id} value={`staff:${staff.id}`}>
-                                    کارمند: {staff.name}
-                                    {staff.role ? ` (${staff.role})` : ''}
-                                </option>
-                            ))}
-                        </select>
+                        />
                     </div>
 
                     <div>
                         <label
+                            id="report-type-label"
                             htmlFor="report-type"
                             className="block text-sm font-bold text-gray-800 mb-2"
                         >
                             نوع تغییر یا مشکل
                         </label>
-                        <select
+                        <CustomSelect
                             id="report-type"
+                            labelId="report-type-label"
+                            options={REPORT_TYPE_OPTIONS}
                             value={reportType}
-                            onChange={(event) => {
-                                setReportType(event.target.value);
+                            onChange={(nextValue) => {
+                                setReportType(nextValue);
                                 if (validationError) setValidationError(null);
                             }}
                             disabled={isSubmitting}
-                            className="w-full p-3 text-sm text-gray-900 bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                        >
-                            {REPORT_TYPE_OPTIONS.map((option) => (
-                                <option key={option.value} value={option.value}>
-                                    {option.label}
-                                </option>
-                            ))}
-                        </select>
+                        />
                     </div>
 
                     <div>
