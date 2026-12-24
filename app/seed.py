@@ -1,6 +1,16 @@
+from datetime import datetime, timezone
 from typing import Optional
 from app.database import SessionLocal
-from app.models import Department, IssueReport, Procedure, ProcedureStep, Staff
+from app.models import (
+    Department,
+    IssueReport,
+    Procedure,
+    ProcedureStep,
+    Staff,
+    User,
+    UserBookmark,
+)
+from app.security import hash_password
 
 
 def get_or_create_department(db, name: str, description: str) -> Department:
@@ -119,13 +129,45 @@ def get_or_create_step(
     return step
 
 
+def get_or_create_user(
+    db,
+    university_id: str,
+    username: str,
+    raw_password: str,
+    full_name: str,
+    role: str = "student",
+    is_default_password: bool = True,
+) -> User:
+    user = db.query(User).filter(User.university_id == university_id).first()
+    if user:
+        user.full_name = full_name
+        user.role = role
+        return user
+
+    user = User(
+        university_id=university_id,
+        username=username,
+        full_name=full_name,
+        role=role,
+        hashed_password=hash_password(raw_password),
+        is_default_password=is_default_password,
+        is_active=True,
+    )
+    db.add(user)
+    db.flush()
+    return user
+
+
 def get_or_create_report(
     db,
     report_type: str,
     description: str,
     procedure_id: Optional[int] = None,
     staff_id: Optional[int] = None,
+    user_id: Optional[int] = None,
     status: str = "open",
+    admin_reply: Optional[str] = None,
+    replied_at: Optional[datetime] = None,
 ) -> IssueReport:
     report = (
         db.query(IssueReport)
@@ -138,18 +180,48 @@ def get_or_create_report(
         .first()
     )
     if report:
+        if user_id is not None and report.user_id is None:
+            report.user_id = user_id
+        if admin_reply is not None:
+            report.admin_reply = admin_reply
+            if report.replied_at is None:
+                report.replied_at = replied_at or datetime.now(timezone.utc)
         return report
 
     report = IssueReport(
         procedure_id=procedure_id,
         staff_id=staff_id,
+        user_id=user_id,
         report_type=report_type,
         description=description,
         status=status,
+        admin_reply=admin_reply,
+        replied_at=replied_at if admin_reply is not None else None,
     )
     db.add(report)
     db.flush()
     return report
+
+
+def get_or_create_bookmark(db, user_id: int, procedure_id: int) -> UserBookmark:
+    bookmark = (
+        db.query(UserBookmark)
+        .filter(
+            UserBookmark.user_id == user_id,
+            UserBookmark.procedure_id == procedure_id,
+        )
+        .first()
+    )
+    if bookmark:
+        return bookmark
+
+    bookmark = UserBookmark(
+        user_id=user_id,
+        procedure_id=procedure_id,
+    )
+    db.add(bookmark)
+    db.flush()
+    return bookmark
 
 
 def seed_data():
@@ -362,9 +434,38 @@ def seed_data():
             staff_id=staff_edu.id,
         )
 
+        student_user = get_or_create_user(
+            db,
+            university_id="401123456",
+            username="401123456",
+            raw_password="0012345678",
+            full_name="علی رضایی",
+            role="student",
+            is_default_password=True,
+        )
+        get_or_create_user(
+            db,
+            university_id="100200",
+            username="100200",
+            raw_password="0098765432",
+            full_name="دکتر سارا نادری",
+            role="professor",
+            is_default_password=True,
+        )
+        get_or_create_user(
+            db,
+            university_id="admin01",
+            username="admin01",
+            raw_password="Admin@1234",
+            full_name="مدیر سامانه",
+            role="admin",
+            is_default_password=False,
+        )
+
         get_or_create_report(
             db,
             staff_id=staff_dorm.id,
+            user_id=student_user.id,
             report_type="hours_changed",
             description="این هفته ساعت پاسخ‌گویی خانم کریمی به دلیل ثبت‌نام خوابگاه از ۹ تا ۱۲:۳۰ تغییر کرده است.",
             status="open",
@@ -372,9 +473,18 @@ def seed_data():
         get_or_create_report(
             db,
             procedure_id=proc_card.id,
+            user_id=student_user.id,
             report_type="docs_changed",
             description="علاوه بر مدارک لیست‌شده، پرینت برگه انتخاب واحد ترم جاری هم درخواست می‌شود.",
             status="verified",
+            admin_reply="با تشکر از اطلاع‌رسانی، این تغییر توسط آموزش بررسی و تأیید شد.",
+            replied_at=datetime.now(timezone.utc),
+        )
+
+        get_or_create_bookmark(
+            db,
+            user_id=student_user.id,
+            procedure_id=proc_clearance.id,
         )
 
         db.commit()

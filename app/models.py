@@ -6,6 +6,7 @@ from sqlalchemy import (
     Integer,
     JSON,
     String,
+    UniqueConstraint,
     text,
 )
 from sqlalchemy.orm import relationship
@@ -65,6 +66,11 @@ class Procedure(Base):
         order_by="ProcedureStep.step_order",
     )
     reports = relationship("IssueReport", back_populates="procedure")
+    bookmarks = relationship(
+        "UserBookmark",
+        back_populates="procedure",
+        cascade="all, delete-orphan",
+    )
 
 
 class ProcedureStep(Base):
@@ -81,15 +87,58 @@ class ProcedureStep(Base):
     staff = relationship("Staff", back_populates="procedure_steps")
 
 
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    university_id = Column(String, unique=True, index=True, nullable=False)
+    username = Column(String, unique=True, index=True, nullable=False)
+    full_name = Column(String, nullable=False)
+    role = Column(
+        String,
+        default="student",
+        server_default="student",
+        nullable=False,
+    )
+    hashed_password = Column(String, nullable=False)
+    is_default_password = Column(
+        Boolean,
+        default=True,
+        server_default=text("true"),
+        nullable=False,
+    )
+    is_active = Column(
+        Boolean,
+        default=True,
+        server_default=text("true"),
+        nullable=False,
+    )
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    reports = relationship("IssueReport", back_populates="user")
+    bookmarks = relationship(
+        "UserBookmark",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+
+
 class IssueReport(Base):
     __tablename__ = "issue_reports"
 
     id = Column(Integer, primary_key=True, index=True)
     procedure_id = Column(Integer, ForeignKey("procedures.id"), nullable=True)
     staff_id = Column(Integer, ForeignKey("staff.id"), nullable=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
     report_type = Column(String, nullable=False)
     description = Column(String, nullable=True)
     status = Column(String, default="open", server_default="open", nullable=False)
+    admin_reply = Column(String, nullable=True)
+    replied_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -98,6 +147,7 @@ class IssueReport(Base):
 
     procedure = relationship("Procedure", back_populates="reports")
     staff = relationship("Staff", back_populates="reports")
+    user = relationship("User", back_populates="reports")
 
     @property
     def procedure_title(self):
@@ -106,3 +156,44 @@ class IssueReport(Base):
     @property
     def staff_name(self):
         return self.staff.name if self.staff else None
+
+    @property
+    def reporter_name(self):
+        return self.user.full_name if self.user else None
+
+    @property
+    def reporter_university_id(self):
+        return self.user.university_id if self.user else None
+
+    @property
+    def reporter_role(self):
+        return self.user.role if self.user else None
+
+
+class UserBookmark(Base):
+    __tablename__ = "user_bookmarks"
+    __table_args__ = (
+        UniqueConstraint("user_id", "procedure_id", name="uq_user_procedure_bookmark"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    procedure_id = Column(
+        Integer,
+        ForeignKey("procedures.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    user = relationship("User", back_populates="bookmarks")
+    procedure = relationship("Procedure", back_populates="bookmarks")

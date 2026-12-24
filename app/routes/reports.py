@@ -3,8 +3,9 @@ from fastapi import APIRouter, Depends, HTTPException, status as http_status
 from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from app.database import get_db
 from app import models, schemas
+from app.database import get_db
+from app.security import get_current_user, require_admin
 
 router = APIRouter(prefix="/reports", tags=["Reports"])
 
@@ -16,6 +17,7 @@ router = APIRouter(prefix="/reports", tags=["Reports"])
 )
 def create_report(
     report_data: schemas.IssueReportCreate,
+    current_user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     if report_data.procedure_id is not None:
@@ -45,6 +47,7 @@ def create_report(
     new_report = models.IssueReport(
         procedure_id=report_data.procedure_id,
         staff_id=report_data.staff_id,
+        user_id=current_user.id,
         report_type=report_data.report_type,
         description=report_data.description,
     )
@@ -64,12 +67,34 @@ def create_report(
     return created_report
 
 
+@router.get("/my", response_model=List[schemas.IssueReportResponse])
+def get_my_reports(
+    current_user: models.User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    reports = (
+        db.query(models.IssueReport)
+        .options(
+            joinedload(models.IssueReport.procedure),
+            joinedload(models.IssueReport.staff),
+        )
+        .filter(models.IssueReport.user_id == current_user.id)
+        .order_by(
+            models.IssueReport.created_at.desc(),
+            models.IssueReport.id.desc(),
+        )
+        .all()
+    )
+    return reports
+
+
 @router.get(
     "/procedure/{procedure_id}",
     response_model=List[schemas.IssueReportResponse],
 )
 def get_reports_for_procedure(
     procedure_id: int,
+    _: models.User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     procedure = (
@@ -115,14 +140,16 @@ def get_reports_for_procedure(
     return reports
 
 
-@router.get("/", response_model=List[schemas.IssueReportResponse])
+@router.get("/", response_model=List[schemas.AdminIssueReportResponse])
 def get_all_reports(
     status: Optional[Literal["open", "verified", "resolved"]] = None,
+    _: models.User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     query = db.query(models.IssueReport).options(
         joinedload(models.IssueReport.procedure),
         joinedload(models.IssueReport.staff),
+        joinedload(models.IssueReport.user),
     )
     if status:
         query = query.filter(models.IssueReport.status == status)

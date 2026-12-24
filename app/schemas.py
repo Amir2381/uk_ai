@@ -1,3 +1,4 @@
+import re
 from datetime import datetime
 from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, ConfigDict, field_validator, model_validator
@@ -9,6 +10,71 @@ ReportType = Literal[
     "docs_changed",
     "other",
 ]
+
+
+class CaptchaResponse(BaseModel):
+    captcha_id: str
+    captcha_image: str
+    expires_in: int
+
+
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+    captcha_id: str
+    captcha_code: str
+
+
+class UserResponse(BaseModel):
+    id: int
+    university_id: str
+    username: str
+    full_name: str
+    role: str
+    is_default_password: bool
+    created_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserResponse
+
+
+class ChangeUsernameRequest(BaseModel):
+    new_username: str
+
+    @field_validator("new_username")
+    @classmethod
+    def validate_new_username(cls, value: str) -> str:
+        if any(ch.isspace() for ch in value):
+            raise ValueError("نام کاربری نباید شامل فاصله خالی باشد.")
+        if len(value) < 4:
+            raise ValueError("نام کاربری باید حداقل ۴ کاراکتر باشد.")
+        if not re.fullmatch(r"[A-Za-z0-9_.]+", value):
+            raise ValueError(
+                "نام کاربری فقط می‌تواند شامل حروف انگلیسی، اعداد، زیرخط (_) و نقطه (.) باشد."
+            )
+        return value
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_new_password(cls, value: str) -> str:
+        if len(value) < 6:
+            raise ValueError("رمز عبور جدید باید حداقل ۶ کاراکتر باشد.")
+        return value
+
+    @model_validator(mode="after")
+    def check_passwords_different(self):
+        if self.current_password == self.new_password:
+            raise ValueError("رمز عبور جدید نباید با رمز عبور فعلی یکسان باشد.")
+        return self
 
 
 class DepartmentBase(BaseModel):
@@ -68,6 +134,15 @@ class ProcedureResponse(ProcedureBase):
 class ProcedureDetailResponse(ProcedureResponse):
     department: Optional[DepartmentResponse] = None
     steps: List[ProcedureStepResponse] = []
+    is_bookmarked: bool = False
+    model_config = ConfigDict(from_attributes=True)
+
+
+class BookmarkResponse(BaseModel):
+    id: int
+    procedure_id: int
+    created_at: datetime
+    procedure: ProcedureResponse
     model_config = ConfigDict(from_attributes=True)
 
 
@@ -106,7 +181,17 @@ class IssueReportResponse(BaseModel):
     report_type: str
     description: Optional[str] = None
     status: str
+    admin_reply: Optional[str] = None
+    replied_at: Optional[datetime] = None
     created_at: datetime
     procedure_title: Optional[str] = None
     staff_name: Optional[str] = None
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AdminIssueReportResponse(IssueReportResponse):
+    user_id: Optional[int] = None
+    reporter_name: Optional[str] = None
+    reporter_university_id: Optional[str] = None
+    reporter_role: Optional[str] = None
     model_config = ConfigDict(from_attributes=True)

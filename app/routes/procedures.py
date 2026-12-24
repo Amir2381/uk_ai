@@ -4,10 +4,15 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import case, func, or_
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from app.database import get_db
 from app import models, schemas
+from app.database import get_db
+from app.security import get_current_user
 
-router = APIRouter(prefix="/procedures", tags=["Procedures"])
+router = APIRouter(
+    prefix="/procedures",
+    tags=["Procedures"],
+    dependencies=[Depends(get_current_user)],
+)
 
 
 def get_current_season() -> str:
@@ -99,7 +104,11 @@ def get_procedures_by_category(category_name: str, db: Session = Depends(get_db)
 
 
 @router.get("/{procedure_id}", response_model=schemas.ProcedureDetailResponse)
-def get_procedure_detail(procedure_id: int, db: Session = Depends(get_db)):
+def get_procedure_detail(
+    procedure_id: int,
+    current_user: models.User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
     procedure = (
         db.query(models.Procedure)
         .options(
@@ -111,4 +120,16 @@ def get_procedure_detail(procedure_id: int, db: Session = Depends(get_db)):
     )
     if not procedure:
         raise HTTPException(status_code=404, detail="Procedure not found")
-    return procedure
+
+    is_bookmarked = (
+        db.query(models.UserBookmark.id)
+        .filter(
+            models.UserBookmark.user_id == current_user.id,
+            models.UserBookmark.procedure_id == procedure.id,
+        )
+        .first()
+        is not None
+    )
+
+    detail = schemas.ProcedureDetailResponse.model_validate(procedure)
+    return detail.model_copy(update={"is_bookmarked": is_bookmarked})
