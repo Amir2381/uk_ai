@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { X, Flag, Loader2, AlertCircle } from 'lucide-react';
+import { X, Flag, Loader2, AlertCircle, Info } from 'lucide-react';
 import { apiService } from '@/services/api';
 import CustomSelect from './CustomSelect';
 
@@ -226,6 +226,13 @@ export default function ReportIssueModal({
                                 <span>{validationError}</span>
                             </p>
                         )}
+                    </div>
+
+                    <div className="bg-blue-50/80 border border-blue-200 rounded-xl p-3 flex items-start gap-2 text-right">
+                        <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                        <p className="text-xs text-blue-900 leading-relaxed">
+                            این گزارش با مشخصات حساب شما (نام و شماره دانشجویی/کد پرسنلی) برای بررسی مدیر سامانه ثبت می‌شود، اما در صفحه رویه به‌صورت ناشناس برای سایر کاربران نمایش داده خواهد شد.
+                        </p>
                     </div>
 
                     <div className="flex items-center justify-end gap-3 pt-2 border-t border-gray-100">

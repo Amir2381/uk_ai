@@ -22,6 +22,7 @@ function ProcedureDetailContent({ procedureId }) {
     const [error, setError] = useState(null);
     const [retryCount, setRetryCount] = useState(0);
 
+    const [isBookmarkUpdating, setIsBookmarkUpdating] = useState(false);
     const [isReportModalOpen, setIsReportModalOpen] = useState(false);
     const [selectedStaffId, setSelectedStaffId] = useState(null);
     const [toast, setToast] = useState(null);
@@ -78,6 +79,50 @@ function ProcedureDetailContent({ procedureId }) {
         setRetryCount((prev) => prev + 1);
     };
 
+    const handleNotify = useCallback(({ message, type }) => {
+        setToast({ id: Date.now(), message, type });
+    }, []);
+
+    const handleCloseToast = useCallback(() => {
+        setToast(null);
+    }, []);
+
+    const handleToggleBookmark = async () => {
+        if (!procedure || isBookmarkUpdating) return;
+
+        const wasBookmarked = Boolean(procedure.is_bookmarked);
+        setIsBookmarkUpdating(true);
+
+        try {
+            if (wasBookmarked) {
+                await apiService.removeBookmark(procedure.id);
+                setProcedure((prev) =>
+                    prev ? { ...prev, is_bookmarked: false } : prev
+                );
+                handleNotify({
+                    message: 'این رویه از فهرست نشان‌شده‌ها حذف شد.',
+                    type: 'success',
+                });
+            } else {
+                await apiService.addBookmark(procedure.id);
+                setProcedure((prev) =>
+                    prev ? { ...prev, is_bookmarked: true } : prev
+                );
+                handleNotify({
+                    message: 'این رویه به فهرست نشان‌شده‌های شما اضافه شد.',
+                    type: 'success',
+                });
+            }
+        } catch {
+            handleNotify({
+                message: 'خطا در به‌روزرسانی وضعیت نشان‌شده. لطفاً دوباره تلاش کنید.',
+                type: 'error',
+            });
+        } finally {
+            setIsBookmarkUpdating(false);
+        }
+    };
+
     const handleOpenReportModal = (staffId = null) => {
         setSelectedStaffId(staffId);
         setIsReportModalOpen(true);
@@ -91,14 +136,6 @@ function ProcedureDetailContent({ procedureId }) {
     const handleReportCreated = (newReport) => {
         setReports((prev) => [newReport, ...prev]);
     };
-
-    const handleNotify = useCallback(({ message, type }) => {
-        setToast({ id: Date.now(), message, type });
-    }, []);
-
-    const handleCloseToast = useCallback(() => {
-        setToast(null);
-    }, []);
 
     return (
         <main className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6">
@@ -185,6 +222,8 @@ function ProcedureDetailContent({ procedureId }) {
                         procedure={procedure}
                         reports={reports}
                         onOpenReportModal={handleOpenReportModal}
+                        onToggleBookmark={handleToggleBookmark}
+                        isBookmarkUpdating={isBookmarkUpdating}
                     />
                 )}
             </div>

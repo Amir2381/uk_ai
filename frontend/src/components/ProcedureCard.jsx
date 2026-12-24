@@ -9,6 +9,8 @@ import {
     Square,
     CheckCircle2,
     Flag,
+    Bookmark,
+    Loader2,
 } from 'lucide-react';
 import ProcedureAlerts from './ProcedureAlerts';
 import ProcedureTimeline from './ProcedureTimeline';
@@ -17,6 +19,8 @@ export default function ProcedureCard({
     procedure,
     reports = [],
     onOpenReportModal,
+    onToggleBookmark,
+    isBookmarkUpdating = false,
 }) {
     const [checkedDocs, setCheckedDocs] = useState({});
 
@@ -25,6 +29,7 @@ export default function ProcedureCard({
     const documents = procedure.prerequisites?.documents || [];
     const checkedCount = documents.filter((_, index) => checkedDocs[index]).length;
     const allDocsReady = documents.length > 0 && checkedCount === documents.length;
+    const isBookmarked = Boolean(procedure.is_bookmarked);
 
     const toggleDocument = (index) => {
         setCheckedDocs((prev) => ({
@@ -51,16 +56,40 @@ export default function ProcedureCard({
                         )}
                     </div>
 
-                    {onOpenReportModal && (
-                        <button
-                            type="button"
-                            onClick={() => onOpenReportModal(null)}
-                            className="inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl transition-colors cursor-pointer"
-                        >
-                            <Flag className="w-4 h-4" />
-                            <span>گزارش تغییر یا مشکل در اطلاعات</span>
-                        </button>
-                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                        {onToggleBookmark && (
+                            <button
+                                type="button"
+                                onClick={onToggleBookmark}
+                                disabled={isBookmarkUpdating}
+                                aria-pressed={isBookmarked}
+                                className={`inline-flex items-center gap-1.5 border text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${isBookmarked
+                                        ? 'bg-amber-400 hover:bg-amber-300 border-amber-300 text-amber-950 shadow-xs'
+                                        : 'bg-white/15 hover:bg-white/25 border-white/25 text-white'
+                                    }`}
+                            >
+                                {isBookmarkUpdating ? (
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                ) : (
+                                    <Bookmark
+                                        className={`w-4 h-4 ${isBookmarked ? 'fill-current' : ''}`}
+                                    />
+                                )}
+                                <span>{isBookmarked ? 'نشان‌شده' : 'نشان کردن'}</span>
+                            </button>
+                        )}
+
+                        {onOpenReportModal && (
+                            <button
+                                type="button"
+                                onClick={() => onOpenReportModal(null)}
+                                className="inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl transition-colors cursor-pointer"
+                            >
+                                <Flag className="w-4 h-4" />
+                                <span>گزارش تغییر یا مشکل در اطلاعات</span>
+                            </button>
+                        )}
+                    </div>
                 </div>
 
                 <h1 className="text-2xl sm:text-3xl font-extrabold leading-snug">

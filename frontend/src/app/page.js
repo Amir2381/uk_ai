@@ -1,25 +1,29 @@
 import SearchBar from '@/components/SearchBar';
 import TrendingProcedures from '@/components/TrendingProcedures';
 import CategoryBrowser from '@/components/CategoryBrowser';
-import { GraduationCap } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 
 export default function Home() {
   return (
     <main className="min-h-screen bg-gray-50 pb-16">
-      <header className="bg-white shadow-sm border-b border-gray-200 py-8 px-4">
-        <div className="max-w-5xl mx-auto flex items-center justify-center gap-3">
-          <GraduationCap className="w-10 h-10 text-blue-600 shrink-0" />
+      <section className="bg-gradient-to-b from-blue-50/90 to-gray-50 border-b border-blue-100/70 pt-10 pb-8 px-4">
+        <div className="max-w-5xl mx-auto text-center">
+          <div className="inline-flex items-center gap-1.5 bg-white border border-blue-200 text-blue-700 text-xs font-bold px-3.5 py-1.5 rounded-full shadow-xs mb-4">
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>راهنمای جامع امور اداری و دانشجویی</span>
+          </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
-            پورتال راهنمای دانشجویان دانشگاه
+            به دنبال چه رویه اداری هستید؟
           </h1>
-        </div>
-        <p className="text-center text-gray-500 mt-2 text-sm sm:text-base font-medium">
-          پاسخ تمام سوالات اداری شما اینجاست! جستجو کنید و مسیر دقیق مراجعه را بیابید.
-        </p>
-      </header>
+          <p className="text-gray-600 mt-2.5 mb-8 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
+            مدارک لازم، مسئول مربوطه، ساختمان و ساعات کاری را پیش از مراجعه حضوری دقیق بررسی کنید.
+          </p>
 
-      <div className="max-w-5xl mx-auto px-4 py-10">
-        <SearchBar />
+          <SearchBar />
+        </div>
+      </section>
+
+      <div className="max-w-5xl mx-auto px-4">
         <TrendingProcedures />
         <CategoryBrowser />
       </div>
