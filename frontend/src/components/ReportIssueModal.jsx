@@ -215,9 +215,9 @@ export default function ReportIssueModal({
                                 }}
                                 disabled={isSubmitting}
                                 placeholder="مثلاً: امروز کارمند در اتاق ۱۰۵ مستقر است یا مدرک جدیدی درخواست می‌شود..."
-                                className={`w-full p-3 text-sm text-gray-900 caret-blue-600 bg-slate-50/70 hover:bg-white focus:bg-white border rounded-xl focus:ring-2 outline-none resize-none transition-colors ${validationError
+                                className={`w-full p-3 text-sm text-gray-900 caret-slate-900 bg-slate-50/70 hover:bg-white focus:bg-white border rounded-xl focus:ring-2 outline-none resize-none transition-colors ${validationError
                                         ? 'border-red-400 focus:ring-red-200 focus:border-red-500'
-                                        : 'border-gray-300 focus:ring-blue-500/20 focus:border-blue-500'
+                                        : 'border-gray-300 focus:ring-blue-500/25 focus:border-blue-600'
                                     }`}
                             />
 

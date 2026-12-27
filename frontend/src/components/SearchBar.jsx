@@ -129,7 +129,7 @@ export default function SearchBar() {
                     onFocus={handleInputFocus}
                     onKeyDown={handleInputKeyDown}
                     placeholder="جستجوی رویه‌ها (مثلاً: خوابگاه یا تسویه)..."
-                    className="w-full p-4 pr-12 text-gray-900 caret-blue-600 border border-gray-300 rounded-xl bg-slate-50/70 hover:bg-white focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none shadow-sm transition-all"
+                    className="w-full p-4 pr-12 text-gray-900 caret-slate-900 border border-gray-300 rounded-xl bg-slate-50/70 hover:bg-white focus:bg-white focus:ring-2 focus:ring-blue-500/25 focus:border-blue-600 outline-none shadow-sm transition-all"
                 />
                 <div className="absolute inset-y-0 right-0 flex items-center pr-4 pointer-events-none">
                     {isLoading ? (

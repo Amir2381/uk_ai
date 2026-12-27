@@ -19,6 +19,10 @@ export const metadata = {
     "راهنمای جامع رویه‌های اداری، مدارک مورد نیاز، مراحل مراجعه و ساعات کاری کارمندان دانشگاه",
 };
 
+export const viewport = {
+  colorScheme: "light",
+};
+
 export default function RootLayout({ children }) {
   return (
     <html

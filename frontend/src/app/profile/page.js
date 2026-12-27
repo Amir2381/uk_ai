@@ -20,6 +20,8 @@ import {
     MessageSquare,
     Calendar,
     Lock,
+    Eye,
+    EyeOff,
     Loader2,
     BadgeCheck,
     FileText,
@@ -27,7 +29,6 @@ import {
 import { apiService } from '@/services/api';
 import { useAuth } from '@/context/AuthContext';
 import Toast from '@/components/Toast';
-import PasswordPeekToggle from '@/components/PasswordPeekToggle';
 
 const ROLE_LABELS = {
     student: 'دانشجو',
@@ -367,13 +368,12 @@ function AccountSettingsTab({ user, onUserUpdated, onNotify }) {
     const [currentPassword, setCurrentPassword] = useState('');
     const [newPassword, setNewPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
-    const [showCurrent, setShowCurrent] = useState(false);
-    const [showNew, setShowNew] = useState(false);
-    const [showConfirm, setShowConfirm] = useState(false);
+    const [showPasswords, setShowPasswords] = useState(false);
     const [passwordError, setPasswordError] = useState(null);
     const [isSavingPassword, setIsSavingPassword] = useState(false);
 
     const roleLabel = ROLE_LABELS[user.role] || 'کاربر';
+    const passwordInputType = showPasswords ? 'text' : 'password';
 
     const handlePasswordSubmit = async (event) => {
         event.preventDefault();
@@ -407,9 +407,7 @@ function AccountSettingsTab({ user, onUserUpdated, onNotify }) {
             setCurrentPassword('');
             setNewPassword('');
             setConfirmPassword('');
-            setShowCurrent(false);
-            setShowNew(false);
-            setShowConfirm(false);
+            setShowPasswords(false);
             onNotify({
                 message: 'رمز عبور شما با موفقیت تغییر یافت.',
                 type: 'success',
@@ -509,28 +507,20 @@ function AccountSettingsTab({ user, onUserUpdated, onNotify }) {
                         >
                             رمز عبور فعلی
                         </label>
-                        <div className="relative">
-                            <input
-                                id="current-password"
-                                type={showCurrent ? 'text' : 'password'}
-                                dir="ltr"
-                                autoComplete="current-password"
-                                value={currentPassword}
-                                onChange={(e) => {
-                                    setCurrentPassword(e.target.value);
-                                    if (passwordError) setPasswordError(null);
-                                }}
-                                disabled={isSavingPassword}
-                                className="w-full py-3 pr-4 pl-14 text-left text-sm text-gray-900 caret-blue-600 bg-slate-50/70 hover:bg-white focus:bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all disabled:bg-gray-100"
-                            />
-                            <div className="absolute inset-y-0 left-0 flex items-center pl-2">
-                                <PasswordPeekToggle
-                                    isVisible={showCurrent}
-                                    onToggle={() => setShowCurrent((prev) => !prev)}
-                                    disabled={isSavingPassword}
-                                />
-                            </div>
-                        </div>
+                        <input
+                            id="current-password"
+                            type={passwordInputType}
+                            dir="ltr"
+                            autoComplete="current-password"
+                            placeholder="••••••••"
+                            value={currentPassword}
+                            onChange={(e) => {
+                                setCurrentPassword(e.target.value);
+                                if (passwordError) setPasswordError(null);
+                            }}
+                            disabled={isSavingPassword}
+                            className="w-full py-3 px-4 text-left text-sm text-gray-900 caret-slate-900 bg-slate-50/70 hover:bg-white focus:bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500/25 focus:border-blue-600 outline-none transition-all disabled:bg-gray-100"
+                        />
                     </div>
 
                     <div>
@@ -540,28 +530,20 @@ function AccountSettingsTab({ user, onUserUpdated, onNotify }) {
                         >
                             رمز عبور جدید
                         </label>
-                        <div className="relative">
-                            <input
-                                id="new-password"
-                                type={showNew ? 'text' : 'password'}
-                                dir="ltr"
-                                autoComplete="new-password"
-                                value={newPassword}
-                                onChange={(e) => {
-                                    setNewPassword(e.target.value);
-                                    if (passwordError) setPasswordError(null);
-                                }}
-                                disabled={isSavingPassword}
-                                className="w-full py-3 pr-4 pl-14 text-left text-sm text-gray-900 caret-blue-600 bg-slate-50/70 hover:bg-white focus:bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all disabled:bg-gray-100"
-                            />
-                            <div className="absolute inset-y-0 left-0 flex items-center pl-2">
-                                <PasswordPeekToggle
-                                    isVisible={showNew}
-                                    onToggle={() => setShowNew((prev) => !prev)}
-                                    disabled={isSavingPassword}
-                                />
-                            </div>
-                        </div>
+                        <input
+                            id="new-password"
+                            type={passwordInputType}
+                            dir="ltr"
+                            autoComplete="new-password"
+                            placeholder="••••••••"
+                            value={newPassword}
+                            onChange={(e) => {
+                                setNewPassword(e.target.value);
+                                if (passwordError) setPasswordError(null);
+                            }}
+                            disabled={isSavingPassword}
+                            className="w-full py-3 px-4 text-left text-sm text-gray-900 caret-slate-900 bg-slate-50/70 hover:bg-white focus:bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500/25 focus:border-blue-600 outline-none transition-all disabled:bg-gray-100"
+                        />
                         <p className="text-xs text-gray-500 mt-1">
                             حداقل ۶ کاراکتر و متفاوت از رمز فعلی
                         </p>
@@ -574,28 +556,41 @@ function AccountSettingsTab({ user, onUserUpdated, onNotify }) {
                         >
                             تکرار رمز عبور جدید
                         </label>
-                        <div className="relative">
-                            <input
-                                id="confirm-password"
-                                type={showConfirm ? 'text' : 'password'}
-                                dir="ltr"
-                                autoComplete="new-password"
-                                value={confirmPassword}
-                                onChange={(e) => {
-                                    setConfirmPassword(e.target.value);
-                                    if (passwordError) setPasswordError(null);
-                                }}
-                                disabled={isSavingPassword}
-                                className="w-full py-3 pr-4 pl-14 text-left text-sm text-gray-900 caret-blue-600 bg-slate-50/70 hover:bg-white focus:bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all disabled:bg-gray-100"
-                            />
-                            <div className="absolute inset-y-0 left-0 flex items-center pl-2">
-                                <PasswordPeekToggle
-                                    isVisible={showConfirm}
-                                    onToggle={() => setShowConfirm((prev) => !prev)}
-                                    disabled={isSavingPassword}
-                                />
-                            </div>
-                        </div>
+                        <input
+                            id="confirm-password"
+                            type={passwordInputType}
+                            dir="ltr"
+                            autoComplete="new-password"
+                            placeholder="••••••••"
+                            value={confirmPassword}
+                            onChange={(e) => {
+                                setConfirmPassword(e.target.value);
+                                if (passwordError) setPasswordError(null);
+                            }}
+                            disabled={isSavingPassword}
+                            className="w-full py-3 px-4 text-left text-sm text-gray-900 caret-slate-900 bg-slate-50/70 hover:bg-white focus:bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500/25 focus:border-blue-600 outline-none transition-all disabled:bg-gray-100"
+                        />
+                    </div>
+
+                    <div className="flex items-center justify-start">
+                        <button
+                            type="button"
+                            onClick={() => setShowPasswords((prev) => !prev)}
+                            disabled={isSavingPassword}
+                            aria-pressed={showPasswords}
+                            className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-600 hover:text-blue-700 bg-slate-50 hover:bg-blue-50/70 border border-gray-200 hover:border-blue-200 px-3.5 py-2 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                            {showPasswords ? (
+                                <EyeOff className="w-4 h-4 text-blue-600 shrink-0" />
+                            ) : (
+                                <Eye className="w-4 h-4 text-gray-500 shrink-0" />
+                            )}
+                            <span>
+                                {showPasswords
+                                    ? 'مخفی کردن رمزهای عبور'
+                                    : 'نمایش رمزهای عبور'}
+                            </span>
+                        </button>
                     </div>
 
                     {passwordError && (
@@ -877,8 +872,8 @@ export default function ProfilePage() {
                                 type="button"
                                 onClick={() => setActiveTab(tab.id)}
                                 className={`flex-1 min-w-[140px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${isActive
-                                        ? 'bg-blue-600 text-white shadow-xs'
-                                        : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                                    ? 'bg-blue-600 text-white shadow-xs'
+                                    : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
                                     }`}
                             >
                                 <IconComponent className="w-4 h-4 shrink-0" />
@@ -886,8 +881,8 @@ export default function ProfilePage() {
                                 {tab.count !== null && (
                                     <span
                                         className={`text-xs px-2 py-0.5 rounded-full ${isActive
-                                                ? 'bg-white/20 text-white'
-                                                : 'bg-gray-100 text-gray-600'
+                                            ? 'bg-white/20 text-white'
+                                            : 'bg-gray-100 text-gray-600'
                                             }`}
                                     >
                                         {tab.count}

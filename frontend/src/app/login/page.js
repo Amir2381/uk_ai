@@ -7,6 +7,8 @@ import {
     GraduationCap,
     User,
     Lock,
+    Eye,
+    EyeOff,
     RefreshCw,
     ShieldCheck,
     Info,
@@ -15,7 +17,6 @@ import {
 } from 'lucide-react';
 import { apiService } from '@/services/api';
 import { useAuth } from '@/context/AuthContext';
-import PasswordPeekToggle from '@/components/PasswordPeekToggle';
 
 export default function LoginPage() {
     const router = useRouter();
@@ -224,7 +225,7 @@ export default function LoginPage() {
                                         }}
                                         disabled={isSubmitting}
                                         placeholder="401123456"
-                                        className="w-full py-3 pr-11 pl-4 text-left text-sm text-gray-900 caret-blue-600 bg-slate-50/70 hover:bg-white focus:bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all disabled:bg-gray-100"
+                                        className="w-full py-3 pr-11 pl-4 text-left text-sm text-gray-900 caret-slate-900 bg-slate-50/70 hover:bg-white focus:bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500/25 focus:border-blue-600 outline-none transition-all disabled:bg-gray-100"
                                     />
                                     <div className="absolute inset-y-0 right-0 flex items-center pr-3.5 pointer-events-none">
                                         <User className="w-4 h-4 text-gray-400" />
@@ -252,18 +253,27 @@ export default function LoginPage() {
                                         }}
                                         disabled={isSubmitting}
                                         placeholder="••••••••••"
-                                        className="w-full py-3 pr-11 pl-14 text-left text-sm text-gray-900 caret-blue-600 bg-slate-50/70 hover:bg-white focus:bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all disabled:bg-gray-100"
+                                        className="w-full py-3 pr-11 pl-11 text-left text-sm text-gray-900 caret-slate-900 bg-slate-50/70 hover:bg-white focus:bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500/25 focus:border-blue-600 outline-none transition-all disabled:bg-gray-100"
                                     />
                                     <div className="absolute inset-y-0 right-0 flex items-center pr-3.5 pointer-events-none">
                                         <Lock className="w-4 h-4 text-gray-400" />
                                     </div>
-                                    <div className="absolute inset-y-0 left-0 flex items-center pl-2">
-                                        <PasswordPeekToggle
-                                            isVisible={showPassword}
-                                            onToggle={() => setShowPassword((prev) => !prev)}
-                                            disabled={isSubmitting}
-                                        />
-                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowPassword((prev) => !prev)}
+                                        disabled={isSubmitting}
+                                        aria-label={
+                                            showPassword ? 'مخفی کردن رمز عبور' : 'نمایش رمز عبور'
+                                        }
+                                        aria-pressed={showPassword}
+                                        className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-400 hover:text-gray-700 transition-colors cursor-pointer disabled:opacity-50"
+                                    >
+                                        {showPassword ? (
+                                            <EyeOff className="w-4 h-4" />
+                                        ) : (
+                                            <Eye className="w-4 h-4" />
+                                        )}
+                                    </button>
                                 </div>
                             </div>
 
@@ -332,7 +342,7 @@ export default function LoginPage() {
                                     onChange={handleCaptchaCodeChange}
                                     disabled={isSubmitting}
                                     placeholder="کد ۵ رقمی داخل تصویر"
-                                    className="w-full py-3 px-4 text-center text-base font-bold tracking-[0.35em] text-gray-900 caret-blue-600 bg-slate-50/70 hover:bg-white focus:bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all placeholder:tracking-normal placeholder:font-normal placeholder:text-sm placeholder:text-gray-400 disabled:bg-gray-100"
+                                    className="w-full py-3 px-4 text-center text-base font-bold tracking-[0.35em] text-gray-900 caret-slate-900 bg-slate-50/70 hover:bg-white focus:bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500/25 focus:border-blue-600 outline-none transition-all placeholder:tracking-normal placeholder:font-normal placeholder:text-sm placeholder:text-gray-400 disabled:bg-gray-100"
                                 />
                             </div>
 
