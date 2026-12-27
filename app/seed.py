@@ -140,6 +140,7 @@ def get_or_create_user(
 ) -> User:
     user = db.query(User).filter(User.university_id == university_id).first()
     if user:
+        user.username = university_id
         user.full_name = full_name
         user.role = role
         return user

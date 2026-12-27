@@ -94,13 +94,6 @@ export const apiService = {
         return response.data;
     },
 
-    changeUsername: async (new_username) => {
-        const response = await apiClient.patch('/auth/me/username', {
-            new_username,
-        });
-        return response.data;
-    },
-
     changePassword: async ({ current_password, new_password }) => {
         const response = await apiClient.patch('/auth/me/password', {
             current_password,

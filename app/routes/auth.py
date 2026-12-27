@@ -34,8 +34,10 @@ def login(
             detail="کد امنیتی نامعتبر یا منقضی شده است.",
         )
 
-    username = login_data.username.strip()
-    user = db.query(models.User).filter(models.User.username == username).first()
+    university_id = login_data.username.strip()
+    user = (
+        db.query(models.User).filter(models.User.university_id == university_id).first()
+    )
 
     if (
         not user
@@ -62,32 +64,6 @@ def login(
 
 @router.get("/me", response_model=schemas.UserResponse)
 def get_me(current_user: models.User = Depends(get_current_user)):
-    return current_user
-
-
-@router.patch("/me/username", response_model=schemas.UserResponse)
-def change_username(
-    payload: schemas.ChangeUsernameRequest,
-    current_user: models.User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    existing_user = (
-        db.query(models.User)
-        .filter(
-            models.User.username == payload.new_username,
-            models.User.id != current_user.id,
-        )
-        .first()
-    )
-    if existing_user:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="این نام کاربری قبلاً توسط کاربر دیگری انتخاب شده است.",
-        )
-
-    current_user.username = payload.new_username
-    db.commit()
-    db.refresh(current_user)
     return current_user
 
 

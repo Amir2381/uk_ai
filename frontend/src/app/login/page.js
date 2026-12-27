@@ -7,8 +7,6 @@ import {
     GraduationCap,
     User,
     Lock,
-    Eye,
-    EyeOff,
     RefreshCw,
     ShieldCheck,
     Info,
@@ -17,6 +15,7 @@ import {
 } from 'lucide-react';
 import { apiService } from '@/services/api';
 import { useAuth } from '@/context/AuthContext';
+import PasswordPeekToggle from '@/components/PasswordPeekToggle';
 
 export default function LoginPage() {
     const router = useRouter();
@@ -113,7 +112,9 @@ export default function LoginPage() {
         const trimmedCode = captchaCode.trim();
 
         if (!trimmedUsername || !password) {
-            setErrorMessage('لطفاً نام کاربری و رمز عبور خود را وارد کنید.');
+            setErrorMessage(
+                'لطفاً شماره دانشجویی / کد پرسنلی و رمز عبور خود را وارد کنید.'
+            );
             return;
         }
 
@@ -181,11 +182,12 @@ export default function LoginPage() {
                         <div className="mb-6 bg-blue-50/80 border border-blue-200 rounded-2xl p-3.5 flex items-start gap-2.5 text-right">
                             <Info className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
                             <p className="text-xs sm:text-sm text-blue-900 leading-relaxed">
-                                در اولین ورود،{' '}
-                                <span className="font-bold">نام کاربری</span> برابر با شماره
-                                دانشجویی (یا کد پرسنلی) و{' '}
-                                <span className="font-bold">رمز عبور</span> برابر با کدملی
-                                شماست.
+                                شناسه ثابت ورود شما برابر با{' '}
+                                <span className="font-bold">
+                                    شماره دانشجویی (یا کد پرسنلی)
+                                </span>{' '}
+                                و رمز عبور اولیه شما برابر با{' '}
+                                <span className="font-bold">کدملی</span> است.
                             </p>
                         </div>
 
@@ -207,7 +209,7 @@ export default function LoginPage() {
                                     htmlFor="login-username"
                                     className="block text-sm font-bold text-gray-800 mb-1.5"
                                 >
-                                    نام کاربری
+                                    شماره دانشجویی / کد پرسنلی
                                 </label>
                                 <div className="relative">
                                     <input
@@ -222,7 +224,7 @@ export default function LoginPage() {
                                         }}
                                         disabled={isSubmitting}
                                         placeholder="401123456"
-                                        className="w-full py-3 pr-11 pl-4 text-left text-sm text-gray-900 bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all disabled:bg-gray-100"
+                                        className="w-full py-3 pr-11 pl-4 text-left text-sm text-gray-900 caret-blue-600 bg-slate-50/70 hover:bg-white focus:bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all disabled:bg-gray-100"
                                     />
                                     <div className="absolute inset-y-0 right-0 flex items-center pr-3.5 pointer-events-none">
                                         <User className="w-4 h-4 text-gray-400" />
@@ -250,25 +252,18 @@ export default function LoginPage() {
                                         }}
                                         disabled={isSubmitting}
                                         placeholder="••••••••••"
-                                        className="w-full py-3 pr-11 pl-11 text-left text-sm text-gray-900 bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all disabled:bg-gray-100"
+                                        className="w-full py-3 pr-11 pl-14 text-left text-sm text-gray-900 caret-blue-600 bg-slate-50/70 hover:bg-white focus:bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all disabled:bg-gray-100"
                                     />
                                     <div className="absolute inset-y-0 right-0 flex items-center pr-3.5 pointer-events-none">
                                         <Lock className="w-4 h-4 text-gray-400" />
                                     </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowPassword((prev) => !prev)}
-                                        aria-label={
-                                            showPassword ? 'مخفی کردن رمز عبور' : 'نمایش رمز عبور'
-                                        }
-                                        className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-400 hover:text-gray-700 transition-colors cursor-pointer"
-                                    >
-                                        {showPassword ? (
-                                            <EyeOff className="w-4 h-4" />
-                                        ) : (
-                                            <Eye className="w-4 h-4" />
-                                        )}
-                                    </button>
+                                    <div className="absolute inset-y-0 left-0 flex items-center pl-2">
+                                        <PasswordPeekToggle
+                                            isVisible={showPassword}
+                                            onToggle={() => setShowPassword((prev) => !prev)}
+                                            disabled={isSubmitting}
+                                        />
+                                    </div>
                                 </div>
                             </div>
 
@@ -337,7 +332,7 @@ export default function LoginPage() {
                                     onChange={handleCaptchaCodeChange}
                                     disabled={isSubmitting}
                                     placeholder="کد ۵ رقمی داخل تصویر"
-                                    className="w-full py-3 px-4 text-center text-base font-bold tracking-[0.35em] text-gray-900 bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all placeholder:tracking-normal placeholder:font-normal placeholder:text-sm placeholder:text-gray-400 disabled:bg-gray-100"
+                                    className="w-full py-3 px-4 text-center text-base font-bold tracking-[0.35em] text-gray-900 caret-blue-600 bg-slate-50/70 hover:bg-white focus:bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all placeholder:tracking-normal placeholder:font-normal placeholder:text-sm placeholder:text-gray-400 disabled:bg-gray-100"
                                 />
                             </div>
 

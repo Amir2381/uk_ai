@@ -1,4 +1,3 @@
-import re
 from datetime import datetime
 from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, ConfigDict, field_validator, model_validator
@@ -40,23 +39,6 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserResponse
-
-
-class ChangeUsernameRequest(BaseModel):
-    new_username: str
-
-    @field_validator("new_username")
-    @classmethod
-    def validate_new_username(cls, value: str) -> str:
-        if any(ch.isspace() for ch in value):
-            raise ValueError("نام کاربری نباید شامل فاصله خالی باشد.")
-        if len(value) < 4:
-            raise ValueError("نام کاربری باید حداقل ۴ کاراکتر باشد.")
-        if not re.fullmatch(r"[A-Za-z0-9_.]+", value):
-            raise ValueError(
-                "نام کاربری فقط می‌تواند شامل حروف انگلیسی، اعداد، زیرخط (_) و نقطه (.) باشد."
-            )
-        return value
 
 
 class ChangePasswordRequest(BaseModel):

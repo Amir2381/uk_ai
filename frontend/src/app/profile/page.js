@@ -8,6 +8,8 @@ import {
     Flag,
     Settings,
     ShieldAlert,
+    ShieldCheck,
+    Info,
     CheckCircle2,
     Clock,
     Trash2,
@@ -18,8 +20,6 @@ import {
     MessageSquare,
     Calendar,
     Lock,
-    Eye,
-    EyeOff,
     Loader2,
     BadgeCheck,
     FileText,
@@ -27,6 +27,7 @@ import {
 import { apiService } from '@/services/api';
 import { useAuth } from '@/context/AuthContext';
 import Toast from '@/components/Toast';
+import PasswordPeekToggle from '@/components/PasswordPeekToggle';
 
 const ROLE_LABELS = {
     student: 'دانشجو',
@@ -136,7 +137,10 @@ function BookmarksTab({
                 <p className="text-xs sm:text-sm text-gray-500 max-w-md mx-auto leading-relaxed mb-6">
                     برای دسترسی سریع‌تر به رویه‌های پرکاربرد خود، می‌توانید در صفحه هر رویه دکمه «نشان کردن» را بزنید.
                 </p>
-                <Link className="inline-flex items-center gap-2 bg-blue-600 text-white text-sm font-semibold px-5 py-2.5 rounded-xl hover:bg-blue-700 transition-colors" href="/">
+                <Link
+                    href="/"
+                    className="inline-flex items-center gap-2 bg-blue-600 text-white text-sm font-semibold px-5 py-2.5 rounded-xl hover:bg-blue-700 transition-colors"
+                >
                     <ArrowRight className="w-4 h-4" />
                     <span>مشاهده رویه‌ها در صفحه اصلی</span>
                 </Link>
@@ -169,13 +173,19 @@ function BookmarksTab({
                                 )}
                             </div>
 
-                            <Link className="block text-base font-bold text-gray-900 hover:text-blue-700 transition-colors leading-snug" href="{`/procedures/${bookmark.procedure_id}`}">
+                            <Link
+                                href={`/procedures/${bookmark.procedure_id}`}
+                                className="block text-base font-bold text-gray-900 hover:text-blue-700 transition-colors leading-snug"
+                            >
                                 {proc?.title || `رویه شماره ${bookmark.procedure_id}`}
                             </Link>
                         </div>
 
                         <div className="flex items-center justify-between gap-2 pt-3 border-t border-gray-100">
-                            <Link className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-blue-600 hover:text-blue-800 transition-colors" href="{`/procedures/${bookmark.procedure_id}`}">
+                            <Link
+                                href={`/procedures/${bookmark.procedure_id}`}
+                                className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-blue-600 hover:text-blue-800 transition-colors"
+                            >
                                 <span>مشاهده جزئیات</span>
                                 <ChevronLeft className="w-4 h-4" />
                             </Link>
@@ -300,7 +310,10 @@ function MyReportsTab({ reports, isLoading, error, onRetry }) {
 
                         <div className="flex flex-wrap items-center gap-2 text-xs text-gray-700">
                             {report.procedure_title && (
-                                <Link className="inline-flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-800 font-semibold px-2.5 py-1 rounded-lg transition-colors" href="{`/procedures/${report.procedure_id}`}">
+                                <Link
+                                    href={`/procedures/${report.procedure_id}`}
+                                    className="inline-flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-800 font-semibold px-2.5 py-1 rounded-lg transition-colors"
+                                >
                                     <FileText className="w-3.5 h-3.5" />
                                     <span>رویه: {report.procedure_title}</span>
                                 </Link>
@@ -351,10 +364,6 @@ function MyReportsTab({ reports, isLoading, error, onRetry }) {
 }
 
 function AccountSettingsTab({ user, onUserUpdated, onNotify }) {
-    const [newUsername, setNewUsername] = useState(user?.username || '');
-    const [usernameError, setUsernameError] = useState(null);
-    const [isSavingUsername, setIsSavingUsername] = useState(false);
-
     const [currentPassword, setCurrentPassword] = useState('');
     const [newPassword, setNewPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
@@ -364,54 +373,7 @@ function AccountSettingsTab({ user, onUserUpdated, onNotify }) {
     const [passwordError, setPasswordError] = useState(null);
     const [isSavingPassword, setIsSavingPassword] = useState(false);
 
-    const handleUsernameSubmit = async (event) => {
-        event.preventDefault();
-
-        if (!newUsername) {
-            setUsernameError('لطفاً نام کاربری جدید را وارد کنید.');
-            return;
-        }
-        if (/\s/.test(newUsername)) {
-            setUsernameError('نام کاربری نباید شامل فاصله خالی باشد.');
-            return;
-        }
-        if (newUsername.length < 4) {
-            setUsernameError('نام کاربری باید حداقل ۴ کاراکتر باشد.');
-            return;
-        }
-        if (!/^[A-Za-z0-9_.]+$/.test(newUsername)) {
-            setUsernameError(
-                'نام کاربری فقط می‌تواند شامل حروف انگلیسی، اعداد، زیرخط (_) و نقطه (.) باشد.'
-            );
-            return;
-        }
-        if (newUsername === user.username) {
-            setUsernameError('نام کاربری جدید با نام کاربری فعلی شما یکسان است.');
-            return;
-        }
-
-        setUsernameError(null);
-        setIsSavingUsername(true);
-
-        try {
-            const updatedUser = await apiService.changeUsername(newUsername);
-            onUserUpdated(updatedUser);
-            setNewUsername(updatedUser.username);
-            onNotify({
-                message: 'نام کاربری شما با موفقیت به‌روزرسانی شد.',
-                type: 'success',
-            });
-        } catch (err) {
-            const message = extractErrorMessage(
-                err,
-                'خطا در تغییر نام کاربری. لطفاً دوباره تلاش کنید.'
-            );
-            setUsernameError(message);
-            onNotify({ message, type: 'error' });
-        } finally {
-            setIsSavingUsername(false);
-        }
-    };
+    const roleLabel = ROLE_LABELS[user.role] || 'کاربر';
 
     const handlePasswordSubmit = async (event) => {
         event.preventDefault();
@@ -466,68 +428,62 @@ function AccountSettingsTab({ user, onUserUpdated, onNotify }) {
 
     return (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-xs">
-                <div className="flex items-center gap-2.5 pb-4 mb-5 border-b border-gray-100">
-                    <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                        <User className="w-5 h-5" />
+            <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-xs flex flex-col justify-between gap-5">
+                <div>
+                    <div className="flex items-center gap-2.5 pb-4 mb-5 border-b border-gray-100">
+                        <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                            <ShieldCheck className="w-5 h-5" />
+                        </div>
+                        <div>
+                            <h3 className="text-base font-bold text-gray-900">
+                                اطلاعات ثابت حساب کاربری
+                            </h3>
+                            <p className="text-xs text-gray-500">
+                                مشخصات هویتی ثبت‌شده در سامانه دانشگاه
+                            </p>
+                        </div>
                     </div>
-                    <div>
-                        <h3 className="text-base font-bold text-gray-900">
-                            تغییر نام کاربری
-                        </h3>
-                        <p className="text-xs text-gray-500">
-                            نام کاربری فعلی:{' '}
-                            <span dir="ltr" className="font-mono font-bold text-gray-700">
-                                {user.username}
-                            </span>
-                        </p>
-                    </div>
+
+                    <dl className="space-y-3.5">
+                        <div className="bg-slate-50/80 border border-gray-200/80 rounded-xl px-4 py-3 flex items-center justify-between gap-3">
+                            <dt className="text-xs sm:text-sm font-medium text-gray-500">
+                                نام و نام خانوادگی
+                            </dt>
+                            <dd className="text-sm font-bold text-gray-900">
+                                {user.full_name}
+                            </dd>
+                        </div>
+
+                        <div className="bg-slate-50/80 border border-gray-200/80 rounded-xl px-4 py-3 flex items-center justify-between gap-3">
+                            <dt className="text-xs sm:text-sm font-medium text-gray-500">
+                                نقش در سامانه
+                            </dt>
+                            <dd className="inline-flex items-center gap-1 text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-full">
+                                <BadgeCheck className="w-3.5 h-3.5" />
+                                <span>{roleLabel}</span>
+                            </dd>
+                        </div>
+
+                        <div className="bg-slate-50/80 border border-gray-200/80 rounded-xl px-4 py-3 flex items-center justify-between gap-3">
+                            <dt className="text-xs sm:text-sm font-medium text-gray-500">
+                                شماره دانشجویی / کد پرسنلی (نام کاربری ورود)
+                            </dt>
+                            <dd
+                                dir="ltr"
+                                className="font-mono text-sm font-bold text-gray-900"
+                            >
+                                {user.university_id}
+                            </dd>
+                        </div>
+                    </dl>
                 </div>
 
-                <form onSubmit={handleUsernameSubmit} className="space-y-4">
-                    <div>
-                        <label
-                            htmlFor="new-username"
-                            className="block text-sm font-bold text-gray-800 mb-1.5"
-                        >
-                            نام کاربری جدید
-                        </label>
-                        <input
-                            id="new-username"
-                            type="text"
-                            dir="ltr"
-                            value={newUsername}
-                            onChange={(e) => {
-                                setNewUsername(e.target.value);
-                                if (usernameError) setUsernameError(null);
-                            }}
-                            disabled={isSavingUsername}
-                            placeholder="مثلاً: ali_rezaei"
-                            className="w-full py-3 px-4 text-left text-sm text-gray-900 bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none disabled:bg-gray-100"
-                        />
-                        <p className="text-xs text-gray-500 mt-1.5">
-                            حداقل ۴ کاراکتر؛ فقط حروف انگلیسی، اعداد، زیرخط (_) و نقطه (.)
-                        </p>
-                    </div>
-
-                    {usernameError && (
-                        <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl p-3 flex items-start gap-2 text-xs font-semibold">
-                            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                            <span>{usernameError}</span>
-                        </div>
-                    )}
-
-                    <button
-                        type="submit"
-                        disabled={isSavingUsername}
-                        className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-                    >
-                        {isSavingUsername && <Loader2 className="w-4 h-4 animate-spin" />}
-                        <span>
-                            {isSavingUsername ? 'در حال ذخیره...' : 'ذخیره نام کاربری جدید'}
-                        </span>
-                    </button>
-                </form>
+                <div className="bg-blue-50/80 border border-blue-200 rounded-xl p-3.5 flex items-start gap-2.5 text-right">
+                    <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                    <p className="text-xs text-blue-900 leading-relaxed">
+                        شناسه دانشگاهی به عنوان نام کاربری ثابت شما برای ورود و پیگیری گزارش‌ها در نظر گرفته شده و قابل تغییر نیست. در صورت مشاهده هرگونه مغایرت در مشخصات هویتی، لطفاً به واحد آموزش دانشکده مراجعه نمایید.
+                    </p>
+                </div>
             </div>
 
             <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-xs">
@@ -565,20 +521,15 @@ function AccountSettingsTab({ user, onUserUpdated, onNotify }) {
                                     if (passwordError) setPasswordError(null);
                                 }}
                                 disabled={isSavingPassword}
-                                className="w-full py-3 pr-4 pl-11 text-left text-sm text-gray-900 bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none disabled:bg-gray-100"
+                                className="w-full py-3 pr-4 pl-14 text-left text-sm text-gray-900 caret-blue-600 bg-slate-50/70 hover:bg-white focus:bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all disabled:bg-gray-100"
                             />
-                            <button
-                                type="button"
-                                onClick={() => setShowCurrent((prev) => !prev)}
-                                aria-label={showCurrent ? 'مخفی کردن' : 'نمایش'}
-                                className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-400 hover:text-gray-700 cursor-pointer"
-                            >
-                                {showCurrent ? (
-                                    <EyeOff className="w-4 h-4" />
-                                ) : (
-                                    <Eye className="w-4 h-4" />
-                                )}
-                            </button>
+                            <div className="absolute inset-y-0 left-0 flex items-center pl-2">
+                                <PasswordPeekToggle
+                                    isVisible={showCurrent}
+                                    onToggle={() => setShowCurrent((prev) => !prev)}
+                                    disabled={isSavingPassword}
+                                />
+                            </div>
                         </div>
                     </div>
 
@@ -601,20 +552,15 @@ function AccountSettingsTab({ user, onUserUpdated, onNotify }) {
                                     if (passwordError) setPasswordError(null);
                                 }}
                                 disabled={isSavingPassword}
-                                className="w-full py-3 pr-4 pl-11 text-left text-sm text-gray-900 bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none disabled:bg-gray-100"
+                                className="w-full py-3 pr-4 pl-14 text-left text-sm text-gray-900 caret-blue-600 bg-slate-50/70 hover:bg-white focus:bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all disabled:bg-gray-100"
                             />
-                            <button
-                                type="button"
-                                onClick={() => setShowNew((prev) => !prev)}
-                                aria-label={showNew ? 'مخفی کردن' : 'نمایش'}
-                                className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-400 hover:text-gray-700 cursor-pointer"
-                            >
-                                {showNew ? (
-                                    <EyeOff className="w-4 h-4" />
-                                ) : (
-                                    <Eye className="w-4 h-4" />
-                                )}
-                            </button>
+                            <div className="absolute inset-y-0 left-0 flex items-center pl-2">
+                                <PasswordPeekToggle
+                                    isVisible={showNew}
+                                    onToggle={() => setShowNew((prev) => !prev)}
+                                    disabled={isSavingPassword}
+                                />
+                            </div>
                         </div>
                         <p className="text-xs text-gray-500 mt-1">
                             حداقل ۶ کاراکتر و متفاوت از رمز فعلی
@@ -640,20 +586,15 @@ function AccountSettingsTab({ user, onUserUpdated, onNotify }) {
                                     if (passwordError) setPasswordError(null);
                                 }}
                                 disabled={isSavingPassword}
-                                className="w-full py-3 pr-4 pl-11 text-left text-sm text-gray-900 bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none disabled:bg-gray-100"
+                                className="w-full py-3 pr-4 pl-14 text-left text-sm text-gray-900 caret-blue-600 bg-slate-50/70 hover:bg-white focus:bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all disabled:bg-gray-100"
                             />
-                            <button
-                                type="button"
-                                onClick={() => setShowConfirm((prev) => !prev)}
-                                aria-label={showConfirm ? 'مخفی کردن' : 'نمایش'}
-                                className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-400 hover:text-gray-700 cursor-pointer"
-                            >
-                                {showConfirm ? (
-                                    <EyeOff className="w-4 h-4" />
-                                ) : (
-                                    <Eye className="w-4 h-4" />
-                                )}
-                            </button>
+                            <div className="absolute inset-y-0 left-0 flex items-center pl-2">
+                                <PasswordPeekToggle
+                                    isVisible={showConfirm}
+                                    onToggle={() => setShowConfirm((prev) => !prev)}
+                                    disabled={isSavingPassword}
+                                />
+                            </div>
                         </div>
                     </div>
 
@@ -861,24 +802,19 @@ export default function ProfilePage() {
                                         </span>
                                     </div>
 
-                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-blue-100 mt-1.5">
-                                        <span>
-                                            شناسه دانشگاهی:{' '}
-                                            <strong dir="ltr" className="font-mono text-white">
-                                                {user.university_id}
-                                            </strong>
-                                        </span>
-                                        <span>
-                                            نام کاربری:{' '}
-                                            <strong dir="ltr" className="font-mono text-white">
-                                                {user.username}
-                                            </strong>
-                                        </span>
+                                    <div className="text-xs sm:text-sm text-blue-100 mt-1.5">
+                                        شناسه دانشگاهی (نام کاربری ورود):{' '}
+                                        <strong dir="ltr" className="font-mono text-white">
+                                            {user.university_id}
+                                        </strong>
                                     </div>
                                 </div>
                             </div>
 
-                            <Link className="inline-flex items-center justify-center gap-2 bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors w-fit" href="/">
+                            <Link
+                                href="/"
+                                className="inline-flex items-center justify-center gap-2 bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors w-fit"
+                            >
                                 <ArrowRight className="w-4 h-4" />
                                 <span>بازگشت به صفحه اصلی</span>
                             </Link>
@@ -964,21 +900,42 @@ export default function ProfilePage() {
 
                 <section>
                     {activeTab === 'bookmarks' && (
-                        <BookmarksTab bookmarks="{bookmarks}" error="{bookmarksError}" isLoading="{isLoadingBookmarks}" onRemove="{handleRemoveBookmark}" onRetry="{handleRetryBookmarks}" removingId="{removingBookmarkId}" />
+                        <BookmarksTab
+                            bookmarks={bookmarks}
+                            isLoading={isLoadingBookmarks}
+                            error={bookmarksError}
+                            removingId={removingBookmarkId}
+                            onRetry={handleRetryBookmarks}
+                            onRemove={handleRemoveBookmark}
+                        />
                     )}
 
                     {activeTab === 'reports' && (
-                        <MyReportsTab error="{reportsError}" isLoading="{isLoadingReports}" onRetry="{handleRetryReports}" reports="{myReports}" />
+                        <MyReportsTab
+                            reports={myReports}
+                            isLoading={isLoadingReports}
+                            error={reportsError}
+                            onRetry={handleRetryReports}
+                        />
                     )}
 
                     {activeTab === 'settings' && (
-                        <AccountSettingsTab onNotify="{handleNotify}" onUserUpdated="{updateUser}" user="{user}" />
+                        <AccountSettingsTab
+                            user={user}
+                            onUserUpdated={updateUser}
+                            onNotify={handleNotify}
+                        />
                     )}
                 </section>
             </div>
 
             {toast && (
-                <Toast key="{toast.id}" message="{toast.message}" onClose="{handleCloseToast}" type="{toast.type}" />
+                <Toast
+                    key={toast.id}
+                    message={toast.message}
+                    type={toast.type}
+                    onClose={handleCloseToast}
+                />
             )}
         </main>
     );
