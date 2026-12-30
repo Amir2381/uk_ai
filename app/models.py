@@ -6,6 +6,7 @@ from sqlalchemy import (
     Integer,
     JSON,
     String,
+    Text,
     UniqueConstraint,
     text,
 )
@@ -71,6 +72,12 @@ class Procedure(Base):
         back_populates="procedure",
         cascade="all, delete-orphan",
     )
+    embedding = relationship(
+        "ProcedureEmbedding",
+        back_populates="procedure",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
 
 
 class ProcedureStep(Base):
@@ -85,6 +92,32 @@ class ProcedureStep(Base):
 
     procedure = relationship("Procedure", back_populates="steps")
     staff = relationship("Staff", back_populates="procedure_steps")
+
+
+class ProcedureEmbedding(Base):
+    __tablename__ = "procedure_embeddings"
+
+    id = Column(Integer, primary_key=True, index=True)
+    procedure_id = Column(
+        Integer,
+        ForeignKey("procedures.id", ondelete="CASCADE"),
+        unique=True,
+        nullable=False,
+        index=True,
+    )
+    searchable_text = Column(Text, nullable=False)
+    content_hash = Column(String(64), nullable=False)
+    embedding_model = Column(String, nullable=False)
+    embedding_dimensions = Column(Integer, nullable=False)
+    embedding_vector = Column(JSON, nullable=False)
+    updated_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    procedure = relationship("Procedure", back_populates="embedding")
 
 
 class User(Base):

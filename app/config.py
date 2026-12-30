@@ -58,6 +58,7 @@ class Settings:
     ai_embedding_model: str
     ai_embedding_dimensions: int
     ai_request_timeout: int
+    ai_base_url: Optional[str] = None
     ai_proxy_url: Optional[str] = None
 
     @property
@@ -74,6 +75,7 @@ def load_settings() -> Settings:
         ai_embedding_model=_get_str_env("AI_EMBEDDING_MODEL", "gemini-embedding-2"),
         ai_embedding_dimensions=_get_int_env("AI_EMBEDDING_DIMENSIONS", 768),
         ai_request_timeout=_get_int_env("AI_REQUEST_TIMEOUT", 20),
+        ai_base_url=_get_optional_env("AI_BASE_URL"),
         ai_proxy_url=_get_optional_env("AI_PROXY_URL"),
     )
 
